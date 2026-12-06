@@ -15,9 +15,9 @@ import { Utils } from '../utils';
 export class ExtensionManager implements types.ExtensionManagerContract {
   //#region Properties
   private readonly manifest: PackageManifest;
-  private doReload: boolean;
-  private customMsgShown: boolean;
-  private callback: (...args: unknown[]) => unknown;
+  private doReload!: boolean;
+  private customMsgShown!: boolean;
+  private callback?: types.Callable;
   //#endregion
 
   //#region Constructor
@@ -86,17 +86,16 @@ export class ExtensionManager implements types.ExtensionManagerContract {
 
   //#region Private functions
   private registerCommands(commands: VSCodeCommand[]): void {
-    commands.forEach((command: VSCodeCommand): number =>
+    commands.forEach((command: VSCodeCommand): void => {
       this.vscodeManager.context.subscriptions.push(
         this.vscodeManager.commands.registerCommand(
           command.command,
-          (Reflect.get(this, command.callbackName) as (
-            ...args: unknown[]
-          ) => unknown) || ((): void => void 0),
+          (Reflect.get(this, command.callbackName!) as types.Callable) ||
+            ((): void => void 0),
           this,
         ),
-      ),
-    );
+      );
+    });
   }
 
   private manageIntroMessage(): Promise<void> {
@@ -113,6 +112,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
     ) {
       return this.showNewVersionMessage();
     }
+    return Promise.resolve();
   }
 
   private manageCustomizations(): Promise<void> {
@@ -128,6 +128,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
     if (configChanged) {
       return this.applyCustomizationCommand();
     }
+    return Promise.resolve();
   }
 
   private showWelcomeMessage(): Promise<void> {
@@ -187,7 +188,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
   private async showCustomizationMessage(
     message: types.LangResourceLike,
     items: types.LangResourceLike[],
-    callback?: (...args: unknown[]) => unknown,
+    callback?: types.Callable,
     cbArgs?: unknown[],
   ): Promise<void> {
     try {
@@ -231,7 +232,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
         ...additionalTitles,
       ],
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      this.applyCustomization,
+      this.applyCustomization as types.Callable,
     );
   }
 
@@ -375,7 +376,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
 
   private async handleAction(
     btn: types.LangResourceLike,
-    callback?: (...args: unknown[]) => unknown,
+    callback?: types.Callable,
     cbArgs?: unknown[], // This is a workaround because `callback.arguments` is not accessible
   ): Promise<void> {
     if (!btn) {
@@ -439,7 +440,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
       }
       case enums.LangResourceKeys.reload: {
         if (!cbArgs || cbArgs.length !== 3) {
-          callback?.apply(this, cbArgs);
+          callback?.apply(this, cbArgs ?? []);
           break;
         }
         await this.handleUpdatePreset(callback, cbArgs);
@@ -451,8 +452,8 @@ export class ExtensionManager implements types.ExtensionManagerContract {
   }
 
   private async handleUpdatePreset(
-    callback: (...args: unknown[]) => unknown,
-    cbArgs: unknown[],
+    callback?: types.Callable,
+    cbArgs?: unknown[],
   ): Promise<void> {
     if (!callback) {
       throw new Error('Callback function missing');
@@ -463,8 +464,8 @@ export class ExtensionManager implements types.ExtensionManagerContract {
     // If the preset is the same as the toggle value then trigger an explicit reload
     // Note: This condition works also for auto-reload handling
     if (
-      this.configManager.vsicons.presets[cbArgs[0] as string] ===
-      (cbArgs[1] as types.Presets)
+      this.configManager.vsicons.presets[cbArgs[0] as keyof types.Presets] ===
+      (cbArgs[1] as boolean)
     ) {
       await this.applyCustomization();
     } else {
@@ -473,7 +474,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
       }
       this.doReload = true;
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      this.callback = this.applyCustomization;
+      this.callback = this.applyCustomization as types.Callable;
       await callback.apply(this.configManager, cbArgs);
     }
   }
@@ -501,8 +502,8 @@ export class ExtensionManager implements types.ExtensionManagerContract {
     }
     const items = conflict
       ? ([
-          enums.ProjectNames[conflict.project],
-          ...conflict.conflictingProjects.map(
+          enums.ProjectNames[conflict.project!],
+          ...conflict.conflictingProjects!.map(
             (cp: enums.Projects): string => enums.ProjectNames[cp],
           ),
         ] as string[])
@@ -516,7 +517,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
       projectDetectionResults[0].langResourceKey,
       items,
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      this.applyCustomization,
+      this.applyCustomization as types.Callable,
       [projectDetectionResults],
     );
   }
@@ -533,7 +534,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
       preset,
       this.configManager.vsicons.presets,
     );
-    const action = reverseAction
+    const callback = reverseAction
       ? toggledValue
         ? 'Disabled'
         : 'Enabled'
@@ -541,19 +542,22 @@ export class ExtensionManager implements types.ExtensionManagerContract {
         ? 'Enabled'
         : 'Disabled';
 
-    if (!Reflect.has(enums.LangResourceKeys, `${commandName}${action}`)) {
-      throw Error(`${commandName}${action} is not valid`);
+    const key =
+      `${commandName}${callback}` as keyof typeof enums.LangResourceKeys;
+
+    if (!Reflect.has(enums.LangResourceKeys, `${commandName}${callback}`)) {
+      throw Error(`${key} is not valid`);
     }
 
     return this.showCustomizationMessage(
       '%s %s',
       [
-        enums.LangResourceKeys[`${commandName}${action}`],
+        enums.LangResourceKeys[key],
         enums.LangResourceKeys.restart,
         enums.LangResourceKeys.reload,
       ] as types.LangResourceLike[],
       // eslint-disable-next-line @typescript-eslint/unbound-method
-      this.configManager.updatePreset,
+      this.configManager.updatePreset as types.Callable,
       [presetName, toggledValue, configurationTarget],
     );
   }
@@ -592,6 +596,7 @@ export class ExtensionManager implements types.ExtensionManagerContract {
     if (this.configManager.vsicons.projectDetection.disableDetect) {
       return this.configManager.updateDisableDetection(false);
     }
+    return Promise.resolve();
   }
 
   //#endregion

@@ -48,7 +48,6 @@ describe('NotificationManagerContract: tests', function () {
     });
 
     afterEach(function () {
-      notificationManager = null;
       sandbox.restore();
     });
 

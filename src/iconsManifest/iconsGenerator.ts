@@ -14,7 +14,7 @@ import { Utils } from '../utils';
 
 export class IconsGenerator implements types.IconsGeneratorContract {
   private readonly manifest: PackageManifest;
-  private affectedPresets: types.Presets;
+  private affectedPresets!: types.Presets;
 
   constructor(
     private vscodeManager?: types.VSCodeManagerContract,

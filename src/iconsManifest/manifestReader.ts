@@ -25,7 +25,7 @@ export class ManifestReader {
       enums.IconNames[presetName as keyof typeof enums.IconNames]?.toString();
 
     return isNonIconsRelatedPreset()
-      ? !presets[presetName]
+      ? !presets[presetName as keyof typeof enums.PresetNames]
       : isFoldersRelatedPreset()
         ? !(await ManifestReader.folderIconsDisabled(presetName))
         : ManifestReader.iconsDisabled(iconName);
@@ -35,23 +35,22 @@ export class ManifestReader {
     name: string,
     isFile = true,
   ): Promise<boolean> {
-    const iconManifest: string = await this.getIconManifest();
+    const iconManifest: string | undefined = await this.getIconManifest();
     const iconsJson: types.VSCodeIconSchema =
       Utils.parseJSONSafe<types.VSCodeIconSchema>(iconManifest);
     const prefix: string = isFile
       ? constants.iconsManifest.definitionFilePrefix
       : constants.iconsManifest.definitionFolderPrefix;
-    const suffix: string = Reflect.ownKeys(enums.Projects).some(
-      (key: string | symbol): boolean => enums.Projects[key] === name,
+    const suffix: string = Object.values(enums.Projects).some(
+      (project: string): boolean => project === name,
     )
       ? '_'
       : '';
     const defNamePattern = `${prefix}${name}${suffix}`;
     return (
       !iconsJson ||
-      !Reflect.ownKeys(iconsJson.iconDefinitions).filter(
-        (key: string | symbol): boolean =>
-          key.toString().startsWith(defNamePattern),
+      !Object.keys(iconsJson.iconDefinitions).filter((key: string): boolean =>
+        key.toString().startsWith(defNamePattern),
       ).length
     );
   }
@@ -59,21 +58,21 @@ export class ManifestReader {
   public static async folderIconsDisabled(
     presetName: string,
   ): Promise<boolean> {
-    const manifest: string = await this.getIconManifest();
+    const iconManifest: string | undefined = await this.getIconManifest();
     const iconsJson: types.VSCodeIconSchema =
-      Utils.parseJSONSafe<types.VSCodeIconSchema>(manifest);
+      Utils.parseJSONSafe<types.VSCodeIconSchema>(iconManifest);
     if (!iconsJson) {
       return true;
     }
-    switch (enums.PresetNames[presetName]) {
+    switch (enums.PresetNames[presetName as keyof typeof enums.PresetNames]) {
       case enums.PresetNames.hideFolders:
         return (
-          Reflect.ownKeys(iconsJson.folderNames).length === 0 &&
+          Object.keys(iconsJson.folderNames).length === 0 &&
           iconsJson.iconDefinitions._folder.iconPath === ''
         );
       case enums.PresetNames.foldersAllDefaultIcon:
         return (
-          Reflect.ownKeys(iconsJson.folderNames).length === 0 &&
+          Object.keys(iconsJson.folderNames).length === 0 &&
           iconsJson.iconDefinitions._folder.iconPath !== ''
         );
       default:
@@ -81,7 +80,7 @@ export class ManifestReader {
     }
   }
 
-  private static async getIconManifest(): Promise<string> {
+  private static async getIconManifest(): Promise<string | undefined> {
     const manifestFilePath = Utils.pathUnixJoin(
       ConfigManager.sourceDir,
       constants.iconsManifest.filename,
@@ -89,7 +88,7 @@ export class ManifestReader {
     try {
       return readFileAsync(manifestFilePath, 'utf8');
     } catch {
-      return null;
+      return undefined;
     }
   }
 }

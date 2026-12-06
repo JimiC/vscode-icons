@@ -2,8 +2,9 @@ import type {
   FileCollection,
   FileExtension,
   FolderCollection,
-  IconAssociation,
   Language,
+  VSCodeIconDefinition,
+  VSCodeIconPath,
 } from '../../../src/types';
 
 import { expect } from 'chai';
@@ -73,7 +74,7 @@ describe('ManifestBuilder: files icons test', function () {
 
     it('uses the configured format for the default file icon', async function () {
       const files: FileCollection = structuredClone(fixtFiles);
-      files.default.file.format = enums.FileFormat.png;
+      files.default.file!.format = enums.FileFormat.png;
       fileFormatToStringStub.withArgs(enums.FileFormat.png).returns('.png');
 
       const manifest = await ManifestBuilder.buildManifest(
@@ -88,7 +89,7 @@ describe('ManifestBuilder: files icons test', function () {
 
     it('uses a supported file format when provided', async function () {
       const files = structuredClone(fixtFiles);
-      const file = files.supported.find(({ icon }) => icon === 'actionscript');
+      const file = files.supported.find(({ icon }) => icon === 'actionscript')!;
 
       file.format = enums.FileFormat.png;
       fileFormatToStringStub.withArgs(enums.FileFormat.png).returns('.png');
@@ -98,20 +99,21 @@ describe('ManifestBuilder: files icons test', function () {
         emptyFolderCollection,
       );
       const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-      const icon = manifest.vscode.iconDefinitions[
-        definition
-      ] as IconAssociation;
+      const def: VSCodeIconPath =
+        manifest.vscode.iconDefinitions[
+          definition as keyof VSCodeIconDefinition
+        ];
 
       expect(fileFormatToStringStub.calledWith(enums.FileFormat.png)).to.be
         .true;
-      expect(icon.iconPath).to.equal(
+      expect(def.iconPath).to.equal(
         `${iconsDirRelativeBasePath}/${constants.iconsManifest.fileTypePrefix}${file.icon}${constants.iconsManifest.iconSuffix}.png`,
       );
     });
 
     it('creates a definition without mappings when extensions are undefined', async function () {
       const files = structuredClone(fixtFiles);
-      const file = files.supported.find(({ icon }) => icon === 'actionscript');
+      const file = files.supported.find(({ icon }) => icon === 'actionscript')!;
       files.supported = [file];
       file.extensions = undefined;
 
@@ -121,14 +123,18 @@ describe('ManifestBuilder: files icons test', function () {
       );
       const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
 
-      expect(manifest.vscode.iconDefinitions[definition]).to.exist;
+      expect(
+        manifest.vscode.iconDefinitions[
+          definition as keyof VSCodeIconDefinition
+        ],
+      ).to.exist;
       expect(manifest.vscode.fileExtensions).to.be.empty;
       expect(manifest.vscode.fileNames).to.be.empty;
     });
 
     it('defaults the default file format to SVG when it is undefined', async function () {
       const files = structuredClone(fixtFiles);
-      files.default.file.format = undefined;
+      files.default.file!.format = undefined;
 
       const manifest = await ManifestBuilder.buildManifest(
         files,
@@ -299,13 +305,13 @@ describe('ManifestBuilder: files icons test', function () {
       context('and useBundledIcon is enabled', function () {
         it(`the 'default' file icon path has the correct structure`, async function () {
           const filename = `${constants.iconsManifest.fileTypePrefix}${
-            fixtFiles.default.file.icon
+            fixtFiles.default.file!.icon
           }${constants.iconsManifest.iconSuffix}${Utils.fileFormatToString(
-            fixtFiles.default.file.format,
+            fixtFiles.default.file!.format,
           )}`;
 
           const files = structuredClone(fixtFiles);
-          files.default.file.useBundledIcon = true;
+          files.default.file!.useBundledIcon = true;
 
           const manifest = await ManifestBuilder.buildManifest(
             files,
@@ -331,9 +337,9 @@ describe('ManifestBuilder: files icons test', function () {
 
         it(`icon path has the correct structure`, async function () {
           const filename = `${constants.iconsManifest.defaultPrefix}${
-            fixtFiles.default.file.icon
+            fixtFiles.default.file!.icon
           }${constants.iconsManifest.iconSuffix}${Utils.fileFormatToString(
-            fixtFiles.default.file.format,
+            fixtFiles.default.file!.format,
           )}`;
 
           const manifest = await ManifestBuilder.buildManifest(
@@ -369,7 +375,11 @@ describe('ManifestBuilder: files icons test', function () {
               .forEach((file: FileExtension) => {
                 const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
 
-                expect(manifest.vscode.iconDefinitions[definition]).to.exist;
+                expect(
+                  manifest.vscode.iconDefinitions[
+                    definition as keyof VSCodeIconDefinition
+                  ],
+                ).to.exist;
               });
           });
 
@@ -382,9 +392,10 @@ describe('ManifestBuilder: files icons test', function () {
               .filter((file: FileExtension) => !file.disabled)
               .forEach((file: FileExtension) => {
                 const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-                const def = manifest.vscode.iconDefinitions[
-                  definition
-                ] as IconAssociation;
+                const def: VSCodeIconPath =
+                  manifest.vscode.iconDefinitions[
+                    definition as keyof VSCodeIconDefinition
+                  ];
 
                 expect(def.iconPath).not.to.be.empty;
               });
@@ -406,9 +417,10 @@ describe('ManifestBuilder: files icons test', function () {
                 }${Utils.fileFormatToString(file.format)}`;
 
                 const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-                const def = manifest.vscode.iconDefinitions[
-                  definition
-                ] as IconAssociation;
+                const def: VSCodeIconPath =
+                  manifest.vscode.iconDefinitions[
+                    definition as keyof VSCodeIconDefinition
+                  ];
 
                 expect(def.iconPath).to.equal(
                   `${iconsDirRelativeBasePath}/${filename}`,
@@ -427,7 +439,11 @@ describe('ManifestBuilder: files icons test', function () {
                 .forEach((file: FileExtension) => {
                   const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
 
-                  expect(manifest.vscode.iconDefinitions[definition]).to.exist;
+                  expect(
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ],
+                  ).to.exist;
                 });
             });
 
@@ -440,9 +456,10 @@ describe('ManifestBuilder: files icons test', function () {
                 .filter((file: FileExtension) => !file.light && !file.disabled)
                 .forEach((file: FileExtension) => {
                   const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-                  const def = manifest.vscode.iconDefinitions[
-                    definition
-                  ] as IconAssociation;
+                  const def: VSCodeIconPath =
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ];
 
                   expect(def.iconPath).not.to.be.empty;
                 });
@@ -463,9 +480,10 @@ describe('ManifestBuilder: files icons test', function () {
                     constants.iconsManifest.iconSuffix
                   }${Utils.fileFormatToString(file.format)}`;
                   const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-                  const def = manifest.vscode.iconDefinitions[
-                    definition
-                  ] as IconAssociation;
+                  const def: VSCodeIconPath =
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ];
 
                   expect(def.iconPath).to.equal(
                     `${iconsDirRelativeBasePath}/${filename}`,
@@ -485,7 +503,11 @@ describe('ManifestBuilder: files icons test', function () {
                 .forEach((file: FileExtension) => {
                   const definition = `${constants.iconsManifest.definitionFileLightPrefix}${file.icon}`;
 
-                  expect(manifest.vscode.iconDefinitions[definition]).to.exist;
+                  expect(
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ],
+                  ).to.exist;
                 });
             });
 
@@ -498,9 +520,10 @@ describe('ManifestBuilder: files icons test', function () {
                 .filter((file: FileExtension) => file.light && !file.disabled)
                 .forEach((file: FileExtension) => {
                   const definition = `${constants.iconsManifest.definitionFileLightPrefix}${file.icon}`;
-                  const def = manifest.vscode.iconDefinitions[
-                    definition
-                  ] as IconAssociation;
+                  const def: VSCodeIconPath =
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ];
 
                   expect(def.iconPath).not.to.be.empty;
                 });
@@ -521,9 +544,10 @@ describe('ManifestBuilder: files icons test', function () {
                     constants.iconsManifest.iconSuffix
                   }${Utils.fileFormatToString(file.format)}`;
                   const definition = `${constants.iconsManifest.definitionFileLightPrefix}${file.icon}`;
-                  const def = manifest.vscode.iconDefinitions[
-                    definition
-                  ] as IconAssociation;
+                  const def: VSCodeIconPath =
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ];
 
                   expect(def.iconPath).to.equal(
                     `${iconsDirRelativeBasePath}/${filename}`,
@@ -562,7 +586,7 @@ describe('ManifestBuilder: files icons test', function () {
                   const files = structuredClone(fixtFiles);
                   files.supported.find(
                     ({ icon }) => icon === 'mlang',
-                  ).extensions = undefined;
+                  )!.extensions = undefined;
                   const manifest = await ManifestBuilder.buildManifest(
                     files,
                     emptyFolderCollection,
@@ -661,7 +685,7 @@ describe('ManifestBuilder: files icons test', function () {
                         );
                       };
 
-                      file.languages.forEach((langIds: Language) => {
+                      file.languages!.forEach((langIds: Language) => {
                         if (Array.isArray(langIds.ids)) {
                           langIds.ids.forEach((id: string) =>
                             assertLanguage(id),
@@ -694,7 +718,7 @@ describe('ManifestBuilder: files icons test', function () {
                         );
                       };
 
-                      file.languages.forEach((langIds: Language) => {
+                      file.languages!.forEach((langIds: Language) => {
                         if (Array.isArray(langIds.ids)) {
                           langIds.ids.forEach((id: string) =>
                             assertLanguageLight(id),
@@ -834,7 +858,7 @@ describe('ManifestBuilder: files icons test', function () {
                         ).to.equal(definition);
                       };
 
-                      file.languages.forEach((langIds: Language) => {
+                      file.languages!.forEach((langIds: Language) => {
                         if (Array.isArray(langIds.ids)) {
                           langIds.ids.forEach((id: string) =>
                             assertLanguage(id),
@@ -867,7 +891,7 @@ describe('ManifestBuilder: files icons test', function () {
                         ).to.equal(definition);
                       };
 
-                      file.languages.forEach((langIds: Language) => {
+                      file.languages!.forEach((langIds: Language) => {
                         if (Array.isArray(langIds.ids)) {
                           langIds.ids.forEach((id: string) =>
                             assertLanguageLight(id),
@@ -897,13 +921,13 @@ describe('ManifestBuilder: files icons test', function () {
       context('and useBundledIcon is enabled', function () {
         it(`the 'default' file icon path has the correct structure`, async function () {
           const filename = `${constants.iconsManifest.fileTypePrefix}${
-            fixtFiles.default.file.icon
+            fixtFiles.default.file!.icon
           }${constants.iconsManifest.iconSuffix}${Utils.fileFormatToString(
-            fixtFiles.default.file.format,
+            fixtFiles.default.file!.format,
           )}`;
 
           const files = structuredClone(fixtFiles);
-          files.default.file.useBundledIcon = true;
+          files.default.file!.useBundledIcon = true;
 
           const manifest = await ManifestBuilder.buildManifest(
             files,
@@ -929,9 +953,9 @@ describe('ManifestBuilder: files icons test', function () {
 
         it(`icon path has the correct structure`, async function () {
           const filename = `${constants.iconsManifest.defaultPrefix}${
-            fixtFiles.default.file.icon
+            fixtFiles.default.file!.icon
           }${constants.iconsManifest.iconSuffix}${Utils.fileFormatToString(
-            fixtFiles.default.file.format,
+            fixtFiles.default.file!.format,
           )}`;
 
           const manifest = await ManifestBuilder.buildManifest(
@@ -958,9 +982,9 @@ describe('ManifestBuilder: files icons test', function () {
 
         it(`icon path has the correct structure`, async function () {
           const filename = `${constants.iconsManifest.defaultPrefix}${
-            fixtFiles.default.file_light.icon
+            fixtFiles.default.file_light!.icon
           }${constants.iconsManifest.iconSuffix}${Utils.fileFormatToString(
-            fixtFiles.default.file_light.format,
+            fixtFiles.default.file_light!.format,
           )}`;
 
           const manifest = await ManifestBuilder.buildManifest(
@@ -986,7 +1010,11 @@ describe('ManifestBuilder: files icons test', function () {
               .forEach((file: FileExtension) => {
                 const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
 
-                expect(manifest.vscode.iconDefinitions[definition]).to.exist;
+                expect(
+                  manifest.vscode.iconDefinitions[
+                    definition as keyof VSCodeIconDefinition
+                  ],
+                ).to.exist;
               });
           });
 
@@ -999,9 +1027,10 @@ describe('ManifestBuilder: files icons test', function () {
               .filter((file: FileExtension) => !file.disabled)
               .forEach((file: FileExtension) => {
                 const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-                const def = manifest.vscode.iconDefinitions[
-                  definition
-                ] as IconAssociation;
+                const def: VSCodeIconPath =
+                  manifest.vscode.iconDefinitions[
+                    definition as keyof VSCodeIconDefinition
+                  ];
 
                 expect(def.iconPath).not.to.be.empty;
               });
@@ -1022,9 +1051,10 @@ describe('ManifestBuilder: files icons test', function () {
                   constants.iconsManifest.iconSuffix
                 }${Utils.fileFormatToString(file.format)}`;
                 const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-                const def = manifest.vscode.iconDefinitions[
-                  definition
-                ] as IconAssociation;
+                const def: VSCodeIconPath =
+                  manifest.vscode.iconDefinitions[
+                    definition as keyof VSCodeIconDefinition
+                  ];
 
                 expect(def.iconPath).to.equal(
                   `${iconsDirRelativeBasePath}/${filename}`,
@@ -1043,7 +1073,11 @@ describe('ManifestBuilder: files icons test', function () {
                 .forEach((file: FileExtension) => {
                   const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
 
-                  expect(manifest.vscode.iconDefinitions[definition]).to.exist;
+                  expect(
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ],
+                  ).to.exist;
                 });
             });
 
@@ -1056,9 +1090,10 @@ describe('ManifestBuilder: files icons test', function () {
                 .filter((file: FileExtension) => !file.light && !file.disabled)
                 .forEach((file: FileExtension) => {
                   const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-                  const def = manifest.vscode.iconDefinitions[
-                    definition
-                  ] as IconAssociation;
+                  const def: VSCodeIconPath =
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ];
 
                   expect(def.iconPath).not.to.be.empty;
                 });
@@ -1079,9 +1114,10 @@ describe('ManifestBuilder: files icons test', function () {
                     constants.iconsManifest.iconSuffix
                   }${Utils.fileFormatToString(file.format)}`;
                   const definition = `${constants.iconsManifest.definitionFilePrefix}${file.icon}`;
-                  const def = manifest.vscode.iconDefinitions[
-                    definition
-                  ] as IconAssociation;
+                  const def: VSCodeIconPath =
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ];
 
                   expect(def.iconPath).to.equal(
                     `${iconsDirRelativeBasePath}/${filename}`,
@@ -1101,7 +1137,11 @@ describe('ManifestBuilder: files icons test', function () {
                 .forEach((file: FileExtension) => {
                   const definition = `${constants.iconsManifest.definitionFileLightPrefix}${file.icon}`;
 
-                  expect(manifest.vscode.iconDefinitions[definition]).to.exist;
+                  expect(
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ],
+                  ).to.exist;
                 });
             });
 
@@ -1114,9 +1154,10 @@ describe('ManifestBuilder: files icons test', function () {
                 .filter((file: FileExtension) => file.light && !file.disabled)
                 .forEach((file: FileExtension) => {
                   const definition = `${constants.iconsManifest.definitionFileLightPrefix}${file.icon}`;
-                  const def = manifest.vscode.iconDefinitions[
-                    definition
-                  ] as IconAssociation;
+                  const def: VSCodeIconPath =
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ];
 
                   expect(def.iconPath).not.to.be.empty;
                 });
@@ -1137,9 +1178,10 @@ describe('ManifestBuilder: files icons test', function () {
                     constants.iconsManifest.iconSuffix
                   }${Utils.fileFormatToString(file.format)}`;
                   const definition = `${constants.iconsManifest.definitionFileLightPrefix}${file.icon}`;
-                  const def = manifest.vscode.iconDefinitions[
-                    definition
-                  ] as IconAssociation;
+                  const def: VSCodeIconPath =
+                    manifest.vscode.iconDefinitions[
+                      definition as keyof VSCodeIconDefinition
+                    ];
 
                   expect(def.iconPath).to.equal(
                     `${iconsDirRelativeBasePath}/${filename}`,
@@ -1273,7 +1315,7 @@ describe('ManifestBuilder: files icons test', function () {
                         );
                       };
 
-                      file.languages.forEach((langIds: Language) => {
+                      file.languages!.forEach((langIds: Language) => {
                         if (Array.isArray(langIds.ids)) {
                           langIds.ids.forEach((id: string) =>
                             assertLanguage(id),
@@ -1306,7 +1348,7 @@ describe('ManifestBuilder: files icons test', function () {
                         );
                       };
 
-                      file.languages.forEach((langIds: Language) => {
+                      file.languages!.forEach((langIds: Language) => {
                         if (Array.isArray(langIds.ids)) {
                           langIds.ids.forEach((id: string) =>
                             assertLanguageLight(id),
@@ -1446,7 +1488,7 @@ describe('ManifestBuilder: files icons test', function () {
                         ).to.equal(definition);
                       };
 
-                      file.languages.forEach((langIds: Language) => {
+                      file.languages!.forEach((langIds: Language) => {
                         if (Array.isArray(langIds.ids)) {
                           langIds.ids.forEach((id: string) =>
                             assertLanguage(id),
@@ -1479,7 +1521,7 @@ describe('ManifestBuilder: files icons test', function () {
                         ).to.equal(definition);
                       };
 
-                      file.languages.forEach((langIds: Language) => {
+                      file.languages!.forEach((langIds: Language) => {
                         if (Array.isArray(langIds.ids)) {
                           langIds.ids.forEach((id: string) =>
                             assertLanguageLight(id),

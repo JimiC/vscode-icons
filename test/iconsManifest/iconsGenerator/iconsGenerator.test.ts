@@ -116,8 +116,6 @@ describe('IconsGeneratorContract: tests', function () {
     });
 
     afterEach(function () {
-      vsiconsClone = null;
-      iconsGenerator = null;
       sandbox.restore();
     });
 
@@ -406,7 +404,10 @@ describe('IconsGeneratorContract: tests', function () {
           context(`when the icon theme path`, function () {
             it(`does NOT exist`, async function () {
               const originalValue = manifest.contributes.iconThemes[0].path;
-              delete manifest.contributes.iconThemes[0].path;
+              Reflect.deleteProperty(
+                manifest.contributes.iconThemes[0],
+                'path',
+              );
 
               await iconsGenerator.persist(defaultManifest, true);
 
@@ -425,7 +426,7 @@ describe('IconsGeneratorContract: tests', function () {
           context(`when the entry point`, function () {
             it(`does NOT exist`, async function () {
               const originalValue = manifest.main;
-              delete manifest.main;
+              Reflect.deleteProperty(manifest, 'main');
 
               await iconsGenerator.persist(defaultManifest, true);
 

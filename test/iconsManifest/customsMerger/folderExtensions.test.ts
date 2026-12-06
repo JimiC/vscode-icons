@@ -29,7 +29,7 @@ describe('CustomsMerger: folder extensions tests', function () {
 
         const newDefs = (
           await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
             customFolders,
             extFolders,
@@ -65,7 +65,7 @@ describe('CustomsMerger: folder extensions tests', function () {
       };
 
       const { folders } = await CustomsMerger.merge(
-        null,
+        undefined,
         extFiles,
         customFolders,
         extFolders,
@@ -103,7 +103,7 @@ describe('CustomsMerger: folder extensions tests', function () {
       };
 
       const { folders } = await CustomsMerger.merge(
-        null,
+        undefined,
         extFiles,
         customFolders,
         extFolders,
@@ -140,7 +140,7 @@ describe('CustomsMerger: folder extensions tests', function () {
 
       const newDefs = (
         await CustomsMerger.merge(
-          null,
+          undefined,
           extFiles,
           customFolders,
           extFolders,
@@ -163,7 +163,7 @@ describe('CustomsMerger: folder extensions tests', function () {
 
       const newDefs = (
         await CustomsMerger.merge(
-          null,
+          undefined,
           extFiles,
           customFolders,
           extFolders,
@@ -194,7 +194,7 @@ describe('CustomsMerger: folder extensions tests', function () {
 
       const newDefs = (
         await CustomsMerger.merge(
-          null,
+          undefined,
           extFiles,
           customFolders,
           extFolders,
@@ -224,7 +224,7 @@ describe('CustomsMerger: folder extensions tests', function () {
       };
 
       const { folders } = await CustomsMerger.merge(
-        null,
+        undefined,
         extFiles,
         customFolders,
         extFolders,
@@ -238,7 +238,7 @@ describe('CustomsMerger: folder extensions tests', function () {
             (ef: FolderExtension) =>
               JSON.stringify(ef.extensions) ===
               JSON.stringify(customFolders.supported[0].extensions),
-          ).icon,
+          )!.icon,
       );
       const newDefs = folders.supported.filter(
         (folder: FolderExtension) =>
@@ -268,7 +268,7 @@ describe('CustomsMerger: folder extensions tests', function () {
 
         const newDefs = (
           await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
             customFolders,
             extFolders,

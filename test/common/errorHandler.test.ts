@@ -64,7 +64,6 @@ describe('ErrorHandler: tests', function () {
       it('the error itself, when no error stack and message are available', function () {
         const error = new Error();
         delete error.stack;
-        delete error.message;
         ErrorHandler.logError(error);
         expect(
           consoleErrorStub.calledOnceWithExactly(
@@ -88,7 +87,6 @@ describe('ErrorHandler: tests', function () {
       it('unhandled errors', function () {
         const error = new Error();
         delete error.stack;
-        delete error.message;
         ErrorHandler.logError(error);
         expect(
           consoleErrorStub.calledOnceWithExactly(

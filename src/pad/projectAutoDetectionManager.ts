@@ -85,14 +85,14 @@ export class ProjectAutoDetectionManager
     results: types.VSCodeUri[],
     project: enums.Projects,
   ): Promise<types.ProjectDetectionResult> {
-    const getPresetName = (_project: enums.Projects): string => {
+    const getPresetName = (_project: enums.Projects): string | undefined => {
       switch (_project) {
         case enums.Projects.angular:
           return constants.vsicons.presets.angular;
         case enums.Projects.nestjs:
           return constants.vsicons.presets.nestjs;
         default:
-          break;
+          return undefined;
       }
     };
 
@@ -138,7 +138,7 @@ export class ProjectAutoDetectionManager
     // bypass, if user explicitly has any preset of a conficting project set
     // and those icons are enabled
     for (const cp of conflictingProjects) {
-      bypass = getPreset(cp);
+      bypass = !!getPreset(cp);
       if (bypass) {
         break;
       }
@@ -148,9 +148,10 @@ export class ProjectAutoDetectionManager
       return { apply: false };
     }
 
-    const langResourceKey: enums.LangResourceKeys = conflictingProjects.length
-      ? enums.LangResourceKeys.conflictProjectsDetected
-      : this.getDetectionLanguageResourseKey(project, enableIcons, preset);
+    const langResourceKey: enums.LangResourceKeys | undefined =
+      conflictingProjects.length
+        ? enums.LangResourceKeys.conflictProjectsDetected
+        : this.getDetectionLanguageResourseKey(project, enableIcons, preset);
 
     return {
       apply: true,
@@ -202,17 +203,19 @@ export class ProjectAutoDetectionManager
   private getDetectionLanguageResourseKey(
     project: enums.Projects,
     enableIcons: boolean,
-    preset: boolean,
-  ): enums.LangResourceKeys {
+    preset?: boolean,
+  ): enums.LangResourceKeys | undefined {
     switch (project) {
       case enums.Projects.angular:
         return this.getNgRelatedMessages(enableIcons, preset);
       case enums.Projects.nestjs:
         return this.getNestRelatedMessages(enableIcons, preset);
+      default:
+        return undefined;
     }
   }
 
-  private getNgRelatedMessages(enableIcons: boolean, preset: boolean): number {
+  private getNgRelatedMessages(enableIcons: boolean, preset?: boolean): number {
     return enableIcons
       ? preset === true
         ? enums.LangResourceKeys.nonNgDetectedPresetTrue
@@ -224,7 +227,7 @@ export class ProjectAutoDetectionManager
 
   private getNestRelatedMessages(
     enableIcons: boolean,
-    preset: boolean,
+    preset?: boolean,
   ): number {
     return enableIcons
       ? preset === true
@@ -261,8 +264,9 @@ export class ProjectAutoDetectionManager
 
   private getConfigFilesOf(project: enums.Projects): string[] {
     // convert project enum to project key string
-    const projectKey: string = Object.keys(enums.Projects).find(
-      (key: string): boolean => enums.Projects[key] === project,
+    const projectKey: string | undefined = Object.keys(enums.Projects).find(
+      (key: string): boolean =>
+        enums.Projects[key as keyof typeof enums.Projects] === project,
     );
     return extensions.supported
       .filter((ext: types.FileExtension): boolean => ext.icon === projectKey)

@@ -440,7 +440,7 @@ describe('ExtensionManagerContract: tests', function () {
         context(`updates the setting`, function () {
           it(`and handles the preset update`, async function () {
             const cb = sinon.fake();
-            const cbArgs = [];
+            const cbArgs: unknown[] = [];
 
             await handleAction.call(
               extensionManager,

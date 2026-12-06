@@ -4,11 +4,16 @@ export interface PackageManifest extends VSCodeManifest {
   name: string;
   version: string;
   main: string;
-  engines: Record<string, string>;
+  engines?: VSCodeEngine;
   icon: string;
   scripts: Record<string, string>;
   dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
+}
+
+export interface VSCodeEngine {
+  [key: string]: string | undefined;
+  vscode?: string;
 }
 
 export interface VSCodeManifest {
@@ -30,6 +35,7 @@ export interface VSCodeConfiguration {
   title: string;
   properties: Record<string, VSCodeProperties>;
 }
+
 export interface VSCodeProperties {
   type: string;
   default: boolean | string | unknown[] | null;

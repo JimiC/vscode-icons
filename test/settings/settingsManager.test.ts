@@ -52,12 +52,11 @@ describe('SettingsManagerContract: tests', function () {
     });
 
     afterEach(function () {
-      settingsManager = null;
       sandbox.restore();
     });
 
     it(`an Error gets thrown, when 'vscodeManager' is NOT instantiated`, function () {
-      expect(() => new SettingsManager(null))
+      expect(() => new SettingsManager(null!))
         .to.throw(ReferenceError)
         .that.matches(/'vscodeManager' not set to an instance/);
     });

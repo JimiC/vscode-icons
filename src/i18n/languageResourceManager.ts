@@ -21,40 +21,44 @@ export class LanguageResourceManager
     let msg = '';
     keys
       .filter(
-        (key: types.LangResourceLike): boolean =>
+        (
+          key: types.LangResourceLike,
+        ): key is Exclude<types.LangResourceLike, undefined> =>
           key !== null && key !== undefined,
       )
-      .forEach((resourceKey: types.LangResourceLike): void => {
-        if (typeof resourceKey === 'number') {
-          if (this.currentLangResource.length > resourceKey) {
-            // If no message is found fallback to english message
-            let message: string | types.OSSpecific =
-              this.currentLangResource[resourceKey] ||
-              this.defaultLangResource[resourceKey];
+      .forEach(
+        (resourceKey: Exclude<types.LangResourceLike, undefined>): void => {
+          if (typeof resourceKey === 'number') {
+            if (this.currentLangResource.length > resourceKey) {
+              // If no message is found fallback to english message
+              let message: string | types.OSSpecific =
+                this.currentLangResource[resourceKey] ||
+                this.defaultLangResource[resourceKey];
 
-            // If not a string then it's of type OSSpecific
-            if (typeof message !== 'string') {
-              if (Reflect.has(message, process.platform)) {
-                message = message[process.platform];
-              } else {
-                throw new Error(`Not Implemented: ${process.platform}`);
+              // If not a string then it's of type OSSpecific
+              if (typeof message !== 'string') {
+                if (Reflect.has(message, process.platform)) {
+                  message = message[process.platform];
+                } else {
+                  throw new Error(`Not Implemented: ${process.platform}`);
+                }
               }
+              msg += message;
+              return;
             }
-            msg += message;
-            return;
+            throw new Error(
+              `Language resource key '${resourceKey}' is not valid`,
+            );
           }
-          throw new Error(
-            `Language resource key '${resourceKey}' is not valid`,
-          );
-        }
 
-        resourceKey.split('').forEach((char: string): void => {
-          if (char.match(/[#^*|\\/{}+=]/g)) {
-            throw new Error(`${char} is not valid`);
-          }
-          msg += char;
-        });
-      });
+          resourceKey.split('').forEach((char: string): void => {
+            if (char.match(/[#^*|\\/{}+=]/g)) {
+              throw new Error(`${char} is not valid`);
+            }
+            msg += char;
+          });
+        },
+      );
 
     return msg.replace(/%extensionName%/gi, constants.extension.name).trim();
   }

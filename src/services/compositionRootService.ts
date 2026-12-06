@@ -16,7 +16,7 @@ import { SettingsManager } from '../settings/settingsManager';
 import * as types from '../types';
 import { VSCodeManager } from '../vscode/vscodeManager';
 
-type Class = new (...args: unknown[]) => unknown;
+type Class = abstract new (...args: never[]) => unknown;
 
 export class CompositionRootService implements CompositionRootServiceContract {
   private readonly container: Container;
@@ -26,6 +26,7 @@ export class CompositionRootService implements CompositionRootServiceContract {
 
   constructor(private context: types.VSCodeExtensionContext) {
     this.container = new Container({ defaultScope: 'Singleton' });
+    this.injectableClasses = [];
     this.init();
     this.initDecorations();
     this.initBindings();

@@ -1,6 +1,8 @@
+import type { ServiceIdentifier } from 'inversify';
+
 export interface CompositionRootServiceContract {
   dispose: () => void;
-  get: <T>(arg: unknown) => T;
+  get: <T>(arg: ServiceIdentifier<T>) => T;
 }
 
 export const SYMBOLS = {

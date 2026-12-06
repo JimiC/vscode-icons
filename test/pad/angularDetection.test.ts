@@ -55,7 +55,6 @@ describe('ProjectAutoDetectionManagerContract: Angular project tests', function 
     });
 
     afterEach(function () {
-      padManager = null;
       sandbox.restore();
     });
 

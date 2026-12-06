@@ -39,9 +39,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         const toggle = async (enable: boolean): Promise<FileExtension[]> => {
           vsicons.presets.angular = enable;
           const mergedCollection = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           );
@@ -69,9 +69,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         ): Promise<Record<string, FileExtension[]>> => {
           vsicons.presets.jsOfficial = enable;
           const { files } = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
             padResults,
@@ -116,7 +116,7 @@ describe('CustomsMerger: toggle presets tests', function () {
         iconsDisabledStub.resolves(false);
 
         // User toggles to enable JS Official icons
-        icons = await toggle(true, undefined, { angular: false } as Presets);
+        icons = await toggle(true, undefined!, { angular: false } as Presets);
 
         icons.jsDefs.forEach(
           (def: FileExtension) => expect(def.disabled).to.be.true,
@@ -129,7 +129,7 @@ describe('CustomsMerger: toggle presets tests', function () {
         );
 
         // User toggles to disable JS Official icons
-        icons = await toggle(false, undefined, { angular: false } as Presets);
+        icons = await toggle(false, undefined!, { angular: false } as Presets);
 
         icons.jsDefs.forEach(
           (def: FileExtension) => expect(def.disabled).to.be.false,
@@ -145,9 +145,9 @@ describe('CustomsMerger: toggle presets tests', function () {
       it(`disabled, when no 'Angular' project is detected by PAD`, async function () {
         const defs = (
           await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
             [
@@ -166,9 +166,9 @@ describe('CustomsMerger: toggle presets tests', function () {
       it(`enabled, when an 'Angular' project is detected by PAD`, async function () {
         const defs = (
           await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
             [
@@ -193,9 +193,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         const toggle = async (enable: boolean): Promise<FileExtension[]> => {
           vsicons.presets.nestjs = enable;
           const mergedCollection = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           );
@@ -223,9 +223,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         ): Promise<Record<string, FileExtension[]>> => {
           vsicons.presets.jsOfficial = enable;
           const { files } = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
             padResult,
@@ -270,7 +270,7 @@ describe('CustomsMerger: toggle presets tests', function () {
         iconsDisabledStub.resolves(false);
 
         // User toggles to enable JS Official icons
-        icons = await toggle(true, undefined, { nestjs: false } as Presets);
+        icons = await toggle(true, undefined!, { nestjs: false } as Presets);
 
         icons.jsDefs.forEach(
           (def: FileExtension) => expect(def.disabled).to.be.true,
@@ -283,7 +283,7 @@ describe('CustomsMerger: toggle presets tests', function () {
         );
 
         // User toggles to disable JS Official icons
-        icons = await toggle(false, undefined, { nestjs: false } as Presets);
+        icons = await toggle(false, undefined!, { nestjs: false } as Presets);
 
         icons.jsDefs.forEach(
           (def: FileExtension) => expect(def.disabled).to.be.false,
@@ -299,9 +299,9 @@ describe('CustomsMerger: toggle presets tests', function () {
       it(`disabled, when no 'NestJS' project is detected by PAD`, async function () {
         const defs = (
           await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
             [
@@ -320,9 +320,9 @@ describe('CustomsMerger: toggle presets tests', function () {
       it(`enabled, when an 'NestJS' project is detected by PAD`, async function () {
         const defs = (
           await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
             [
@@ -348,9 +348,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         ): Promise<Record<string, FileExtension[]>> => {
           vsicons.presets.jsOfficial = enable;
           const { files } = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           );
@@ -400,9 +400,9 @@ describe('CustomsMerger: toggle presets tests', function () {
           ): Promise<Record<string, FileExtension[]>> => {
             vsicons.presets.tsOfficial = enable;
             const { files } = await CustomsMerger.merge(
-              null,
+              undefined,
               extFiles,
-              null,
+              undefined,
               extFolders,
               vsicons.presets,
             );
@@ -483,9 +483,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         ): Promise<Record<string, FileExtension[]>> => {
           vsicons.presets.jsonOfficial = enable;
           const { files } = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           );
@@ -533,9 +533,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         ): Promise<Record<string, FileExtension[]>> => {
           vsicons.presets.yamlOfficial = enable;
           const { files } = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           );
@@ -581,9 +581,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         const toggle = async (enabled: boolean): Promise<FolderCollection> => {
           vsicons.presets.foldersAllDefaultIcon = enabled;
           const { folders } = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           );
@@ -592,22 +592,22 @@ describe('CustomsMerger: toggle presets tests', function () {
 
         // Disable icons
         let defs = await toggle(true);
-        expect(defs.default.folder.disabled).to.be.false;
-        expect(defs.default.root_folder.disabled).to.be.false;
+        expect(defs.default.folder!.disabled).to.be.false;
+        expect(defs.default.root_folder!.disabled).to.be.false;
         defs.supported.forEach(
           (def: FileExtension) => expect(def.disabled).to.be.true,
         );
 
         // Enable icons
         defs = await toggle(false);
-        expect(defs.default.folder.disabled).to.be.false;
-        expect(defs.default.root_folder.disabled).to.be.false;
+        expect(defs.default.folder!.disabled).to.be.false;
+        expect(defs.default.root_folder!.disabled).to.be.false;
         expect(
-          defs.supported.find((def: { icon: string }) => def.icon === 'aws')
+          defs.supported.find((def: { icon: string }) => def.icon === 'aws')!
             .disabled,
         ).to.be.false;
         expect(
-          defs.supported.find((def: { icon: string }) => def.icon === 'aws2')
+          defs.supported.find((def: { icon: string }) => def.icon === 'aws2')!
             .disabled,
         ).to.be.true;
       });
@@ -636,9 +636,9 @@ describe('CustomsMerger: toggle presets tests', function () {
             supported: extFolders.supported,
           };
           const { folders } = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             foldersWithLightDefaults,
             vsicons.presets,
           );
@@ -649,10 +649,12 @@ describe('CustomsMerger: toggle presets tests', function () {
           folders: FolderCollection,
           disabled: boolean,
         ): void => {
-          expect(folders.default.folder.disabled).to.equal(disabled);
-          expect(folders.default.folder_light.disabled).to.equal(disabled);
-          expect(folders.default.root_folder.disabled).to.equal(disabled);
-          expect(folders.default.root_folder_light.disabled).to.equal(disabled);
+          expect(folders.default.folder!.disabled).to.equal(disabled);
+          expect(folders.default.folder_light!.disabled).to.equal(disabled);
+          expect(folders.default.root_folder!.disabled).to.equal(disabled);
+          expect(folders.default.root_folder_light!.disabled).to.equal(
+            disabled,
+          );
         };
 
         expectDefaultDisabled(await toggle(true, false, false), true);
@@ -678,17 +680,17 @@ describe('CustomsMerger: toggle presets tests', function () {
           ],
         };
         const { folders } = await CustomsMerger.merge(
-          null,
+          undefined,
           extFiles,
           customFolders,
           extFolders,
           vsicons.presets,
         );
 
-        expect(folders.default.folder.disabled).to.be.true;
-        expect(folders.default.root_folder.disabled).to.be.true;
+        expect(folders.default.folder!.disabled).to.be.true;
+        expect(folders.default.root_folder!.disabled).to.be.true;
         expect(
-          folders.supported.find((def: FileExtension) => def.icon === 'aws3')
+          folders.supported.find((def: FileExtension) => def.icon === 'aws3')!
             .disabled,
         ).to.be.undefined;
         folders.supported
@@ -702,9 +704,9 @@ describe('CustomsMerger: toggle presets tests', function () {
         const toggle = async (enabled: boolean): Promise<FolderCollection> => {
           vsicons.presets.hideFolders = enabled;
           const { folders } = await CustomsMerger.merge(
-            null,
+            undefined,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           );
@@ -713,22 +715,22 @@ describe('CustomsMerger: toggle presets tests', function () {
 
         // Hide icons
         let defs = await toggle(true);
-        expect(defs.default.folder.disabled).to.be.true;
-        expect(defs.default.root_folder.disabled).to.be.true;
+        expect(defs.default.folder!.disabled).to.be.true;
+        expect(defs.default.root_folder!.disabled).to.be.true;
         defs.supported.forEach(
           (def: FileExtension) => expect(def.disabled).to.be.true,
         );
 
         // Show icons
         defs = await toggle(false);
-        expect(defs.default.folder.disabled).to.be.false;
-        expect(defs.default.root_folder.disabled).to.be.false;
+        expect(defs.default.folder!.disabled).to.be.false;
+        expect(defs.default.root_folder!.disabled).to.be.false;
         expect(
-          defs.supported.find((def: { icon: string }) => def.icon === 'aws')
+          defs.supported.find((def: { icon: string }) => def.icon === 'aws')!
             .disabled,
         ).to.be.false;
         expect(
-          defs.supported.find((def: { icon: string }) => def.icon === 'aws2')
+          defs.supported.find((def: { icon: string }) => def.icon === 'aws2')!
             .disabled,
         ).to.be.true;
       });
@@ -750,17 +752,17 @@ describe('CustomsMerger: toggle presets tests', function () {
           ],
         };
         const { folders } = await CustomsMerger.merge(
-          null,
+          undefined,
           extFiles,
           customFolders,
           extFolders,
           vsicons.presets,
         );
 
-        expect(folders.default.folder.disabled).to.be.undefined;
-        expect(folders.default.root_folder.disabled).to.be.undefined;
+        expect(folders.default.folder!.disabled).to.be.undefined;
+        expect(folders.default.root_folder!.disabled).to.be.undefined;
         expect(
-          folders.supported.find((def: FileExtension) => def.icon === 'aws3')
+          folders.supported.find((def: FileExtension) => def.icon === 'aws3')!
             .disabled,
         ).to.be.undefined;
         folders.supported

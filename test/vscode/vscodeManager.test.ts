@@ -26,20 +26,18 @@ describe('VSCodeManagerContract: tests', function () {
     });
 
     afterEach(function () {
-      vscodeManager = null;
-
       sandbox.restore();
     });
 
     it(`an Error gets thrown, when 'vscode' is NOT instantiated`, function () {
-      expect(() => new VSCodeManager(null, extensionContext)).to.throw(
+      expect(() => new VSCodeManager(undefined!, extensionContext)).to.throw(
         Error,
         /'vscode' not set to an instance/,
       );
     });
 
     it(`an Error gets thrown, when 'context' is NOT instantiated`, function () {
-      expect(() => new VSCodeManager(vscode, null)).to.throw(
+      expect(() => new VSCodeManager(vscode, undefined!)).to.throw(
         Error,
         /'extensionContext' not set to an instance/,
       );
@@ -95,7 +93,7 @@ describe('VSCodeManagerContract: tests', function () {
 
           beforeEach(function () {
             manifest = packageJson as PackageManifest;
-            manifestVSCodeEngineOriginalValue = manifest.engines.vscode;
+            manifestVSCodeEngineOriginalValue = manifest.engines!.vscode!;
             vscode.version = '1.26.0';
           });
 
@@ -105,7 +103,7 @@ describe('VSCodeManagerContract: tests', function () {
 
           context(`by the 'vscode' property`, function () {
             it(`returns 'true'`, function () {
-              manifest.engines.vscode = undefined;
+              manifest.engines!.vscode = undefined;
 
               expect(vscodeManager.isSupportedVersion).to.be.true;
             });
@@ -113,6 +111,14 @@ describe('VSCodeManagerContract: tests', function () {
           context(`by the 'engines' property`, function () {
             it(`returns 'true'`, function () {
               manifest.engines = undefined;
+
+              expect(vscodeManager.isSupportedVersion).to.be.true;
+            });
+          });
+
+          context(`by an invalid 'vscode' version`, function () {
+            it(`returns 'true'`, function () {
+              manifest.engines!.vscode = 'invalid';
 
               expect(vscodeManager.isSupportedVersion).to.be.true;
             });

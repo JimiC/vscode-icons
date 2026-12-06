@@ -57,19 +57,18 @@ describe('ProjectAutoDetectionManagerContract: tests', function () {
     });
 
     afterEach(function () {
-      padManager = null;
       sandbox.restore();
     });
 
     it(`an Error gets thrown, when 'vscodeManager' is NOT instantiated`, function () {
       expect(
-        () => new ProjectAutoDetectionManager(null, configManagerStub),
+        () => new ProjectAutoDetectionManager(undefined!, configManagerStub),
       ).to.throw(ReferenceError, /'vscodeManager' not set to an instance/);
     });
 
     it(`an Error gets thrown, when 'configManager' is NOT instantiated`, function () {
       expect(
-        () => new ProjectAutoDetectionManager(vscodeManagerStub, null),
+        () => new ProjectAutoDetectionManager(vscodeManagerStub, undefined!),
       ).to.throw(ReferenceError, /'configManager' not set to an instance/);
     });
 
@@ -188,7 +187,7 @@ describe('ProjectAutoDetectionManagerContract: tests', function () {
       };
 
       it(`project names are 'undefined'`, async function () {
-        await testCase(undefined);
+        await testCase(undefined!);
       });
 
       it(`no project names are given`, async function () {

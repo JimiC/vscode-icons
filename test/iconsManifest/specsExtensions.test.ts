@@ -27,7 +27,7 @@ describe('Specifications of supported extensions: tests', function () {
             !!file.extensions && !!file.extensions.length && !file.filename,
         )
         .forEach((file: FileExtension) =>
-          file.extensions.forEach(
+          file.extensions!.forEach(
             (extension: string) =>
               expect(
                 extension.startsWith('.'),
@@ -135,7 +135,7 @@ describe('Specifications of supported extensions: tests', function () {
                     file.extensions.length > 1,
                 )
                 .forEach((file: FileExtension) => {
-                  const parts = file.extensions.map((extension: string) => {
+                  const parts = file.extensions!.map((extension: string) => {
                     const separatorIndex = extension.lastIndexOf('.');
 
                     return separatorIndex > 0 &&
@@ -152,10 +152,10 @@ describe('Specifications of supported extensions: tests', function () {
                   }
 
                   const filenamesGlob = [
-                    ...new Set(parts.map(part => part[0])),
+                    ...new Set(parts.map(part => part![0])),
                   ];
                   const extensionsGlob = [
-                    ...new Set(parts.map(part => part[1])),
+                    ...new Set(parts.map(part => part![1])),
                   ];
                   const combinations = Utils.combine(
                     filenamesGlob,
@@ -170,7 +170,7 @@ describe('Specifications of supported extensions: tests', function () {
 
                   if (isMatrix) {
                     offenders.push(
-                      `${file.icon}: ${file.extensions.join(', ')}`,
+                      `${file.icon}: ${file.extensions!.join(', ')}`,
                     );
                   }
                 });

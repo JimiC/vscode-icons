@@ -27,7 +27,7 @@ export class Bundler {
       const translations: Record<string, string> = Utils.parseJSONSafe<
         Record<string, string>
       >(content.toString());
-      bundleObj[locale] = Reflect.ownKeys(translations).map(
+      bundleObj[locale] = Object.keys(translations).map(
         (key: string): string => translations[key],
       );
     };
@@ -39,7 +39,7 @@ export class Bundler {
     );
     await Promise.all(promises);
 
-    if (!Reflect.ownKeys(bundleJson).length) {
+    if (!Object.keys(bundleJson).length) {
       throw new Error('Bundling language resources failed');
     }
 
@@ -71,7 +71,7 @@ export class Bundler {
         ),
       );
     };
-    const promises = [];
+    const promises: Array<Promise<void>> = [];
     const resourseFiles = await readdirAsync(sourceDirPath);
     resourseFiles.forEach((filename: string): number =>
       promises.push(iterator(filename)),

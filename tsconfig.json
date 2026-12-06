@@ -2,15 +2,15 @@
   "compilerOptions": {
     "lib": ["es2022"],
     "module": "node20",
-    "noImplicitAny": false,
+    "noImplicitAny": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "outDir": "out",
     "rootDir": ".",
     "skipLibCheck": true,
     "sourceMap": true,
-    "strictFunctionTypes": false,
-    "strictNullChecks": false,
+    "strictFunctionTypes": true,
+    "strictNullChecks": true,
     "target": "es6",
     "types": ["node"],
     "resolveJsonModule": true

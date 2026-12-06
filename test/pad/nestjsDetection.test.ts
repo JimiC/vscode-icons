@@ -55,7 +55,6 @@ describe('ProjectAutoDetectionManagerContract: NestJS project tests', function (
     });
 
     afterEach(function () {
-      padManager = null;
       sandbox.restore();
     });
 

@@ -12,7 +12,7 @@ export class Utils {
       case 'linux':
         return `${homedir()}/.config`;
       case 'win32':
-        return process.env.APPDATA;
+        return process.env.APPDATA!;
       default:
         return '/var/local';
     }
@@ -57,9 +57,9 @@ export class Utils {
    * Converts a JavaScript Object Notation (JSON) string into an object
    * without throwing an exception.
    */
-  public static parseJSONSafe<T>(text: string): T {
+  public static parseJSONSafe<T>(text?: string): T {
     try {
-      return JSON.parse(text) as T;
+      return (text ? JSON.parse(text) : {}) as T;
     } catch {
       return {} as T;
     }
@@ -108,12 +108,12 @@ export class Utils {
 
   public static overwriteDrive(sourcePath: string, destPath: string): string {
     const [val1, val2] = this.getDrives(sourcePath, destPath);
-    return destPath.replace(val2, val1);
+    return destPath.replace(val2!, val1!);
   }
 
-  public static getDrives(...paths: string[]): string[] {
+  public static getDrives(...paths: string[]): Array<string | undefined> {
     const rx = new RegExp('^[a-zA-Z]:');
-    return paths.map((path: string): string => (rx.exec(path) || [])[0]);
+    return paths.map((path: string): string | undefined => rx.exec(path)?.[0]);
   }
 
   public static combine(array1: string[], array2: string[]): string[] {
@@ -154,16 +154,18 @@ export class Utils {
     obj: Record<string, unknown>,
     lookupKey: string,
   ): T {
-    const newObj: Record<string, unknown> = {};
-    Reflect.ownKeys(obj).forEach((key: string): void => {
+    const newObj: Partial<Record<string, unknown>> = {};
+    Object.keys(obj).forEach((key: string): void => {
       const path = key.split('.');
-      let current: Record<string, unknown> = newObj;
+      let current = newObj;
       for (const part of path.slice(0, -1)) {
-        const existing = Object.hasOwn(current, part) ? current[part] : null;
+        const existing = Object.hasOwn(current, part)
+          ? current[part]
+          : undefined;
         if (existing && typeof existing === 'object') {
-          current = existing as Record<string, unknown>;
+          current = existing;
         } else {
-          const nested: Record<string, unknown> = {};
+          const nested: Partial<Record<string, unknown>> = {};
           Object.defineProperty(current, part, {
             configurable: true,
             enumerable: true,
@@ -176,7 +178,7 @@ export class Utils {
       Object.defineProperty(current, path[path.length - 1], {
         configurable: true,
         enumerable: true,
-        value: obj[key][lookupKey],
+        value: (obj[key] as Record<string, unknown>)[lookupKey],
         writable: true,
       });
     });

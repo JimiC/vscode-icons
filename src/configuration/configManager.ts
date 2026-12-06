@@ -65,19 +65,21 @@ export class ConfigManager implements ConfigManagerContract {
       this.vscodeManager.workspace.getConfiguration(constants.vsicons.name);
     // VS Code returns readonly proxies, which `structuredClone` can't clone
     const mergedConfig = JSON.parse(JSON.stringify(config)) as VSIcons;
-    const files: VSCodePreset<FileExtension[]> = this.configuration.inspect<
-      FileExtension[]
-    >(constants.vsicons.associations.filesSetting);
+    const files: VSCodePreset<FileExtension[]> | undefined =
+      this.configuration.inspect<FileExtension[]>(
+        constants.vsicons.associations.filesSetting,
+      );
     mergedConfig.associations.files = ConfigManager.mergeUnique(
-      files.workspaceValue,
-      files.globalValue,
+      files?.workspaceValue,
+      files?.globalValue,
     );
-    const folders: VSCodePreset<FolderExtension[]> = this.configuration.inspect<
-      FolderExtension[]
-    >(constants.vsicons.associations.foldersSetting);
+    const folders: VSCodePreset<FolderExtension[]> | undefined =
+      this.configuration.inspect<FolderExtension[]>(
+        constants.vsicons.associations.foldersSetting,
+      );
     mergedConfig.associations.folders = ConfigManager.mergeUnique(
-      folders.workspaceValue,
-      folders.globalValue,
+      folders?.workspaceValue,
+      folders?.globalValue,
     );
     return mergedConfig;
   }
@@ -135,13 +137,13 @@ export class ConfigManager implements ConfigManagerContract {
             ? 'Code'
             : 'user-data';
     // workaround until `process.env.VSCODE_PORTABLE` gets available
-    const vscodePortable = async (): Promise<string> => {
+    const vscodePortable = async (): Promise<string | undefined> => {
       if (vscodeAppName !== 'user-data') {
         return undefined;
       }
       const isInsiders = await existsAsync(
         Utils.pathUnixJoin(
-          process.env.VSCODE_CWD,
+          process.env.VSCODE_CWD!,
           'code-insiders-portable-data',
         ),
       );
@@ -154,7 +156,7 @@ export class ConfigManager implements ConfigManagerContract {
           dataDir = 'data';
           break;
       }
-      return Utils.pathUnixJoin(process.env.VSCODE_CWD, dataDir);
+      return Utils.pathUnixJoin(process.env.VSCODE_CWD!, dataDir);
     };
     const appPath =
       process.env.VSCODE_PORTABLE ||
@@ -234,21 +236,18 @@ export class ConfigManager implements ConfigManagerContract {
   }
 
   public hasConfigChanged(
-    currentConfig: VSIcons | undefined,
+    currentConfig: VSIcons,
     sections?: string[],
   ): boolean {
-    const filter = (obj: VSIcons, keys: string[]): Record<string, string[]> =>
-      (Reflect.ownKeys(obj || {}) as string[])
+    const filter = (obj: VSIcons, keys?: string[]): Partial<VSIcons> =>
+      Object.keys(obj || {})
         .filter((key: string, __: number, array: string[]): boolean =>
           (keys || array).includes(key),
         )
         .reduce(
-          (
-            nObj: Record<string, string[]>,
-            key: string,
-          ): Record<string, string[]> => ({
+          (nObj: Partial<VSIcons>, key: string): Partial<VSIcons> => ({
             ...nObj,
-            [key]: obj[key] as string[],
+            [key]: obj[key as keyof VSIcons],
           }),
           {},
         );
@@ -257,34 +256,37 @@ export class ConfigManager implements ConfigManagerContract {
     return !isDeepStrictEqual(a, b);
   }
 
-  public async getCustomIconsDirPath(dirPath: string): Promise<string> {
-    if (!dirPath) {
+  public async getCustomIconsDirPath(
+    directoryPath: string,
+  ): Promise<string | undefined> {
+    if (!directoryPath) {
       return this.vscodeManager.getAppUserDirPath();
     }
     const workspacePaths: string[] = this.vscodeManager.getWorkspacePaths();
-    const dPath = dirPath.trim();
-    if (isAbsolute(dPath) || !workspacePaths || !workspacePaths.length) {
-      return dPath;
+    const dirPath = directoryPath.trim();
+    if (isAbsolute(dirPath) || !workspacePaths || !workspacePaths.length) {
+      return dirPath;
     }
-    const iterator = async (wsp: string): Promise<string> =>
-      (await existsAsync(wsp)) ? wsp : '';
+    const iterator = async (workspacePath: string): Promise<string> =>
+      (await existsAsync(workspacePath)) ? workspacePath : '';
 
     const promises: Array<Promise<string>> = [];
-    workspacePaths.forEach((wsp: string): number =>
-      promises.push(iterator(wsp)),
+    workspacePaths.forEach((workspacePath: string): number =>
+      promises.push(iterator(workspacePath)),
     );
-    const absWspPath: string = (await Promise.all(promises)).find(
+    const results: string[] = await Promise.all(promises);
+    const absoluteWorkspacePath: string | undefined = results.find(
       (path: string): boolean => !!path,
     );
-    return Utils.pathUnixJoin(absWspPath, dPath);
+    return Utils.pathUnixJoin(absoluteWorkspacePath!, dirPath);
   }
 
-  public getIconTheme(): string {
+  public getIconTheme(): string | undefined {
     return this.configuration.get<string>(constants.vscode.iconThemeSetting);
   }
 
-  public getPreset<T>(presetName: string): VSCodePreset<T> | undefined {
-    return this.configuration.inspect<T>(presetName);
+  public getPreset<T>(presetName?: string): VSCodePreset<T> | undefined {
+    return presetName ? this.configuration.inspect<T>(presetName) : undefined;
   }
 
   public async updateDontShowNewVersionMessage(value: boolean): Promise<void> {
@@ -337,7 +339,7 @@ export class ConfigManager implements ConfigManagerContract {
     const removePreset =
       this.configuration.inspect(
         `${constants.vsicons.presets.fullname}.${presetName}`,
-      ).defaultValue === value;
+      )?.defaultValue === value;
     return this.configuration.update(
       `${constants.vsicons.presets.fullname}.${presetName}`,
       removePreset ? undefined : value,

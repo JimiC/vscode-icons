@@ -223,9 +223,7 @@ describe('ExtensionManagerContract: actions tests', function () {
             showCustomizationMessageStub.calledOnceWithExactly(
               '%s %s',
               [
-                enums.LangResourceKeys[
-                  `${enums.CommandNames[enums.CommandNames.tsPreset]}Enabled`
-                ],
+                enums.LangResourceKeys.tsPresetEnabled,
                 enums.LangResourceKeys.restart,
                 enums.LangResourceKeys.reload,
               ],
@@ -259,9 +257,7 @@ describe('ExtensionManagerContract: actions tests', function () {
               showCustomizationMessageStub.calledOnceWithExactly(
                 '%s %s',
                 [
-                  enums.LangResourceKeys[
-                    `${enums.CommandNames[enums.CommandNames.hideFoldersPreset]}Enabled`
-                  ],
+                  enums.LangResourceKeys.hideFoldersPresetEnabled,
                   enums.LangResourceKeys.restart,
                   enums.LangResourceKeys.reload,
                 ],
@@ -292,9 +288,7 @@ describe('ExtensionManagerContract: actions tests', function () {
               showCustomizationMessageStub.calledOnceWithExactly(
                 '%s %s',
                 [
-                  enums.LangResourceKeys[
-                    `${enums.CommandNames[enums.CommandNames.hideFoldersPreset]}Disabled`
-                  ],
+                  enums.LangResourceKeys.hideFoldersPresetDisabled,
                   enums.LangResourceKeys.restart,
                   enums.LangResourceKeys.reload,
                 ],
@@ -329,9 +323,7 @@ describe('ExtensionManagerContract: actions tests', function () {
               showCustomizationMessageStub.calledOnceWithExactly(
                 '%s %s',
                 [
-                  enums.LangResourceKeys[
-                    `${enums.CommandNames[enums.CommandNames.jsonPreset]}Disabled`
-                  ],
+                  enums.LangResourceKeys.jsonPresetDisabled,
                   enums.LangResourceKeys.restart,
                   enums.LangResourceKeys.reload,
                 ],
@@ -362,9 +354,7 @@ describe('ExtensionManagerContract: actions tests', function () {
               showCustomizationMessageStub.calledOnceWithExactly(
                 '%s %s',
                 [
-                  enums.LangResourceKeys[
-                    `${enums.CommandNames[enums.CommandNames.jsonPreset]}Enabled`
-                  ],
+                  enums.LangResourceKeys.jsonPresetEnabled,
                   enums.LangResourceKeys.restart,
                   enums.LangResourceKeys.reload,
                 ],

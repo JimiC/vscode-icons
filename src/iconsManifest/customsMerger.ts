@@ -5,9 +5,9 @@ import * as enums from '../types/enums';
 
 export class CustomsMerger {
   public static async merge(
-    customFiles: types.FileCollection,
+    customFiles: types.FileCollection | undefined,
     extFiles: types.FileCollection,
-    customFolders: types.FolderCollection,
+    customFolders: types.FolderCollection | undefined,
     extFolders: types.FolderCollection,
     presets: types.Presets,
     projectDetectionResults?: types.ProjectDetectionResult[],
@@ -95,7 +95,8 @@ export class CustomsMerger {
     const projectPresets: Array<Record<string, boolean>> = [];
     for (const presetName of presetNames) {
       const name: string = enums.PresetNames[presetName];
-      const project: string = enums.Projects[name] as string;
+      const project: string =
+        enums.Projects[name as keyof typeof enums.Projects];
       const projectDetectionResult: types.ProjectDetectionResult | undefined = (
         (Array.isArray(projectDetectionResults) && projectDetectionResults) ||
         []
@@ -125,13 +126,14 @@ export class CustomsMerger {
     const hasProjectDetectionResult: boolean =
       !!projectDetectionResult &&
       typeof projectDetectionResult === 'object' &&
+      'project' in projectDetectionResult &&
       'value' in projectDetectionResult;
     return hasProjectDetectionResult &&
-      projectDetectionResult.project.toString() === project
-      ? projectDetectionResult.value
-      : (presets[name] as boolean) ||
+      projectDetectionResult!.project!.toString() === project
+      ? projectDetectionResult!.value!
+      : presets[name as keyof types.Presets] ||
           (!!affectedPresets &&
-            !affectedPresets[name] &&
+            !affectedPresets[name as keyof types.Presets] &&
             !(await ManifestReader.iconsDisabled(project)));
   }
 
@@ -143,9 +145,14 @@ export class CustomsMerger {
     for (const preset of projectPresets) {
       const key: string = Object.keys(preset)[0];
       const disable: boolean = preset[key];
-      const regex = new RegExp(
-        `^${enums.IconNames[enums.PresetNames[key] as keyof typeof enums.IconNames]}_.*\\D$`,
-      );
+      const presetName = Reflect.get(
+        enums.PresetNames,
+        key,
+      ) as keyof typeof enums.PresetNames;
+      const iconName =
+        enums.IconNames[presetName as keyof typeof enums.IconNames];
+      const pattern = `^${iconName}_.*\\D$`;
+      const regex = new RegExp(pattern);
       const icons = updatedFiles.supported
         .filter((file: types.FileExtension): boolean => regex.test(file.icon))
         .map((file: types.FileExtension): string => file.icon);
@@ -174,15 +181,15 @@ export class CustomsMerger {
       nonDisabledFolderIcons,
       folders,
     );
-    updatedFolders.default.folder.disabled = folders.default.folder.disabled;
+    updatedFolders.default.folder!.disabled = folders.default.folder!.disabled;
     if (folders.default.folder_light) {
-      updatedFolders.default.folder_light.disabled =
+      updatedFolders.default.folder_light!.disabled =
         folders.default.folder_light.disabled;
     }
-    updatedFolders.default.root_folder.disabled =
-      folders.default.root_folder.disabled;
+    updatedFolders.default.root_folder!.disabled =
+      folders.default.root_folder!.disabled;
     if (folders.default.root_folder_light) {
-      updatedFolders.default.root_folder_light.disabled =
+      updatedFolders.default.root_folder_light!.disabled =
         folders.default.root_folder_light.disabled;
     }
     return updatedFolders;
@@ -198,16 +205,16 @@ export class CustomsMerger {
       nonDisabledFolderIcons,
       customFolders,
     );
-    updatedFolders.default.folder.disabled =
-      customFolders.default.folder.disabled || disable;
+    updatedFolders.default.folder!.disabled =
+      customFolders.default.folder!.disabled || disable;
     if (customFolders.default.folder_light) {
-      updatedFolders.default.folder_light.disabled =
+      updatedFolders.default.folder_light!.disabled =
         customFolders.default.folder_light.disabled || disable;
     }
-    updatedFolders.default.root_folder.disabled =
-      customFolders.default.root_folder.disabled || disable;
+    updatedFolders.default.root_folder!.disabled =
+      customFolders.default.root_folder!.disabled || disable;
     if (customFolders.default.root_folder_light) {
-      updatedFolders.default.root_folder_light.disabled =
+      updatedFolders.default.root_folder_light!.disabled =
         customFolders.default.root_folder_light.disabled || disable;
     }
     return updatedFolders;
@@ -324,17 +331,18 @@ export class CustomsMerger {
       file.extensions ??= [];
       file.extensions.forEach((ext: string): void =>
         final
-          .filter((extension: types.Extension): boolean =>
-            extension.extensions?.includes(ext),
+          .filter(
+            (extension: types.Extension): boolean =>
+              !!extension.extensions?.includes(ext),
           )
           .forEach((extension: types.Extension): void => {
             for (
-              let index = extension.extensions.length - 1;
+              let index = extension.extensions!.length - 1;
               index >= 0;
               index--
             ) {
-              if (extension.extensions[index] === ext) {
-                extension.extensions.splice(index, 1);
+              if (extension.extensions![index] === ext) {
+                extension.extensions!.splice(index, 1);
               }
             }
           }),

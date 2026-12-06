@@ -20,6 +20,10 @@ import type {
   VSCodeWorkspace,
 } from './vscode';
 
+export type Callable = (...args: unknown[]) => unknown;
+
+export type LangResourceLike = string | number | undefined;
+
 export interface VSIcons {
   associations: Associations;
   customIconFolderPath: string;
@@ -58,13 +62,10 @@ export interface Presets {
 export interface ConfigManagerContract {
   vsicons: VSIcons;
   updateVSIconsConfigState(): void;
-  hasConfigChanged(
-    currentConfig: VSIcons | undefined,
-    sections?: string[],
-  ): boolean;
-  getCustomIconsDirPath(path: string): Promise<string>;
-  getIconTheme(): string;
-  getPreset<T>(presetName: string):
+  hasConfigChanged(currentConfig: VSIcons, sections?: string[]): boolean;
+  getCustomIconsDirPath(path: string): Promise<string | undefined>;
+  getIconTheme(): string | undefined;
+  getPreset<T>(presetName?: string):
     | {
         key: string;
         defaultValue?: Partial<T>;
@@ -282,13 +283,12 @@ export interface LanguageResourceManagerContract {
   localize(...keys: LangResourceLike[]): string;
   getLangResourceKey(message?: string): LangResourceKeys | undefined;
 }
+
 export interface OSSpecific {
   darwin: string;
   linux: string;
   win32: string;
 }
-
-export type LangResourceLike = string | number | LangResourceKeys;
 
 export interface NotificationManagerContract {
   notifyInfo(

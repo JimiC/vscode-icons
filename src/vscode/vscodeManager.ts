@@ -1,13 +1,13 @@
 import type * as types from '../types';
 import type { PackageManifest } from '../types/package';
 
-import { coerce, gte, parse } from 'semver';
+import { coerce, gte } from 'semver';
 
 import packageJson from '../../../package.json';
 import { Utils } from '../utils';
 
 export class VSCodeManager implements types.VSCodeManagerContract {
-  private appUserDirPath: string;
+  private appUserDirPath?: string;
 
   constructor(
     private vscode: types.VSCode,
@@ -47,10 +47,9 @@ export class VSCodeManager implements types.VSCodeManagerContract {
 
   public get isSupportedVersion(): boolean {
     const manifest: PackageManifest = packageJson as PackageManifest;
-    const minVersion = (
-      (manifest && manifest.engines && coerce(manifest.engines.vscode)) ||
-      parse('1.0.0')
-    ).version;
+    const minVersion =
+      (manifest.engines?.vscode && coerce(manifest.engines.vscode)?.version) ??
+      '1.0.0';
     return gte(this.version, minVersion);
   }
 

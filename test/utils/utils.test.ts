@@ -118,6 +118,10 @@ describe('Utils: tests', function () {
       it(`returns an empty object when parsing fails`, function () {
         expect(Utils.parseJSONSafe('test')).to.be.empty;
       });
+
+      it(`returns an empty object when no text is provided`, function () {
+        expect(Utils.parseJSONSafe()).to.be.empty;
+      });
     });
 
     context(`the 'getRelativePath' function`, function () {
@@ -227,7 +231,7 @@ describe('Utils: tests', function () {
       context('throws an Error', function () {
         it('if the `fromDirPath` parameter is NOT defined', async function () {
           try {
-            await Utils.getRelativePath(null, 'path/to');
+            await Utils.getRelativePath(null!, 'path/to');
           } catch (error) {
             expect(error).to.match(/fromDirPath not defined\./);
           }
@@ -235,7 +239,7 @@ describe('Utils: tests', function () {
 
         it('if the `toDirName` parameter is NOT defined', async function () {
           try {
-            await Utils.getRelativePath('path/from', null);
+            await Utils.getRelativePath('path/from', null!);
           } catch (error) {
             expect(error).to.match(/toDirName not defined\./);
           }

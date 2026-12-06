@@ -333,7 +333,7 @@ describe('ManifestReader: tests', function () {
                 '"_fd_aws": {} }, "folderNames": { "aws": "_fd_aws" } }';
               parseJSONStub.returns(JSON.parse(iconManifest));
 
-              void Reflect.ownKeys(enums.PresetNames)
+              void Object.keys(enums.PresetNames)
                 .filter(
                   (preset: string) =>
                     isNaN(parseInt(preset, 10)) &&
@@ -342,7 +342,10 @@ describe('ManifestReader: tests', function () {
                       enums.PresetNames.foldersAllDefaultIcon,
                     ].every(
                       (prst: enums.PresetNames) =>
-                        prst !== enums.PresetNames[preset],
+                        prst !==
+                        enums.PresetNames[
+                          preset as keyof typeof enums.PresetNames
+                        ],
                     ),
                 )
                 .map(async (preset: string) => {

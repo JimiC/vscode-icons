@@ -13,7 +13,9 @@ import packageJson from '../../../package.json';
 import * as enums from '../../src/types/enums';
 
 describe('LanguageResourceManager: tests', function () {
-  type LanguageResourceManager = (arg?: string) => void;
+  type LanguageResourceManager = new (
+    arg?: string,
+  ) => LanguageResourceManagerContract;
 
   context('ensures that', function () {
     let sandbox: sinon.SinonSandbox;
@@ -22,7 +24,10 @@ describe('LanguageResourceManager: tests', function () {
       resource: Record<string, unknown>,
     ) => LanguageResourceManager;
     let initResourceCollection: string[];
-    let resourceCollection: Record<string, unknown>;
+    let resourceCollection: Record<
+      string,
+      Array<string | Record<string, string>>
+    >;
     let numberOfLangResourceKeys: number;
     let langResources: Record<string, string[]>;
     let nls: Record<string, string>;
@@ -46,7 +51,7 @@ describe('LanguageResourceManager: tests', function () {
 
     beforeEach(function () {
       sandbox = sinon.createSandbox();
-      numberOfLangResourceKeys = Reflect.ownKeys(enums.LangResourceKeys).filter(
+      numberOfLangResourceKeys = Object.keys(enums.LangResourceKeys).filter(
         (key: string) => isNaN(parseInt(key, 10)),
       ).length;
       initResourceCollection = Array(numberOfLangResourceKeys).fill(
@@ -80,11 +85,9 @@ describe('LanguageResourceManager: tests', function () {
       it(`filters out 'null' keys`, function () {
         resourceCollection = { en: initResourceCollection };
 
-        i18nManager = new (LanguageResourceManager(resourceCollection))(
-          'en',
-        ) as LanguageResourceManagerContract;
+        i18nManager = new (LanguageResourceManager(resourceCollection))('en');
 
-        const msg = i18nManager.localize(null);
+        const msg = i18nManager.localize(null!);
 
         expect(msg).to.equal('');
       });
@@ -92,9 +95,7 @@ describe('LanguageResourceManager: tests', function () {
       it(`filters out 'undefined' keys`, function () {
         resourceCollection = { en: initResourceCollection };
 
-        i18nManager = new (LanguageResourceManager(resourceCollection))(
-          'en',
-        ) as LanguageResourceManagerContract;
+        i18nManager = new (LanguageResourceManager(resourceCollection))('en');
 
         const msg = i18nManager.localize(undefined);
 
@@ -108,18 +109,16 @@ describe('LanguageResourceManager: tests', function () {
         resourceCollection.en[enums.LangResourceKeys.restart] =
           'jumped over the fence';
 
-        i18nManager = new (LanguageResourceManager(resourceCollection))(
-          'en',
-        ) as LanguageResourceManagerContract;
+        i18nManager = new (LanguageResourceManager(resourceCollection))('en');
 
         const literalString1 = '10';
         const literalString2 = ' ';
         const literalString3 = '!';
         const expectedMsg =
           `${literalString1}${literalString2}` +
-          `${resourceCollection.en[enums.LangResourceKeys.newVersion] as string}` +
+          `${resourceCollection.en[enums.LangResourceKeys.newVersion]}` +
           `${literalString2}${
-            resourceCollection.en[enums.LangResourceKeys.restart] as string
+            resourceCollection.en[enums.LangResourceKeys.restart]
           }${literalString3}`;
 
         const msg = i18nManager.localize(
@@ -142,9 +141,7 @@ describe('LanguageResourceManager: tests', function () {
           };
           resourceCollection.en[enums.LangResourceKeys.reload] = 'Restart';
 
-          i18nManager = new (LanguageResourceManager(resourceCollection))(
-            'es',
-          ) as LanguageResourceManagerContract;
+          i18nManager = new (LanguageResourceManager(resourceCollection))('es');
 
           const msg = i18nManager.localize(enums.LangResourceKeys.reload);
 
@@ -152,9 +149,7 @@ describe('LanguageResourceManager: tests', function () {
         });
 
         it('if no locale is provided', function () {
-          i18nManager = new (LanguageResourceManager(
-            langResources,
-          ))() as LanguageResourceManagerContract;
+          i18nManager = new (LanguageResourceManager(langResources))();
 
           const msg = i18nManager.localize(enums.LangResourceKeys.reload);
 
@@ -162,9 +157,7 @@ describe('LanguageResourceManager: tests', function () {
         });
 
         it('if no locale exists', function () {
-          i18nManager = new (LanguageResourceManager(langResources))(
-            'bg',
-          ) as LanguageResourceManagerContract;
+          i18nManager = new (LanguageResourceManager(langResources))('bg');
 
           const msg = i18nManager.localize(enums.LangResourceKeys.reload);
 
@@ -187,15 +180,15 @@ describe('LanguageResourceManager: tests', function () {
 
           i18nManager = new (LanguageResourceManager(resourceCollection))(
             'test',
-          ) as LanguageResourceManagerContract;
+          );
         });
 
         context('returns properly messages for', function () {
           const testCase = (): void => {
             const msg = i18nManager.localize(enums.LangResourceKeys.welcome);
-            const testResource: string[] = resourceCollection.test[
+            const testResource = resourceCollection.test[
               enums.LangResourceKeys.welcome
-            ] as string[];
+            ] as Record<string, string>;
 
             expect(msg).to.equal(testResource[process.platform]);
           };
@@ -236,9 +229,7 @@ describe('LanguageResourceManager: tests', function () {
           resourceCollection.en[enums.LangResourceKeys.welcome] =
             'over the fence';
 
-          i18nManager = new (LanguageResourceManager(resourceCollection))(
-            'en',
-          ) as LanguageResourceManagerContract;
+          i18nManager = new (LanguageResourceManager(resourceCollection))('en');
         });
 
         it('a literal string', function () {
@@ -291,9 +282,7 @@ describe('LanguageResourceManager: tests', function () {
       context('will throw an Error for invalid', function () {
         beforeEach(function () {
           resourceCollection = { en: initResourceCollection };
-          i18nManager = new (LanguageResourceManager(resourceCollection))(
-            'en',
-          ) as LanguageResourceManagerContract;
+          i18nManager = new (LanguageResourceManager(resourceCollection))('en');
         });
 
         it('resource keys', function () {
@@ -316,9 +305,7 @@ describe('LanguageResourceManager: tests', function () {
 
     context(`function 'getLangResourceKey'`, function () {
       beforeEach(function () {
-        i18nManager = new (LanguageResourceManager(langResources))(
-          'en',
-        ) as LanguageResourceManagerContract;
+        i18nManager = new (LanguageResourceManager(langResources))('en');
       });
 
       context(`returns 'undefined'`, function () {

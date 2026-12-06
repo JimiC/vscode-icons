@@ -89,8 +89,6 @@ describe('ConfigManagerContract: tests', function () {
     });
 
     afterEach(function () {
-      vsiconsClone = null;
-      configManager = null;
       sandbox.restore();
     });
 
@@ -120,13 +118,13 @@ describe('ConfigManagerContract: tests', function () {
           });
 
           it(`'undefined'`, function () {
-            ConfigManager.rootDir = undefined;
+            ConfigManager.rootDir = undefined!;
 
             expect(ConfigManager.rootDir).to.match(regexp);
           });
 
           it(`'null'`, function () {
-            ConfigManager.rootDir = null;
+            ConfigManager.rootDir = null!;
 
             expect(ConfigManager.rootDir).to.match(regexp);
           });
@@ -292,6 +290,16 @@ describe('ConfigManagerContract: tests', function () {
 
           expect(configManager.vsicons).to.eqls(vsiconsClone);
         });
+      });
+
+      it(`returns empty associations when settings are not inspected`, function () {
+        inspectStub.onThirdCall().returns(undefined);
+        inspectStub.onCall(3).returns(undefined);
+
+        const config = configManager.vsicons;
+
+        expect(config.associations.files).to.be.empty;
+        expect(config.associations.folders).to.be.empty;
       });
     });
 
@@ -1074,7 +1082,7 @@ describe('ConfigManagerContract: tests', function () {
     context(`function 'hasConfigChanged'`, function () {
       context(`returns 'true'`, function () {
         it(`when no configuration is provided`, function () {
-          expect(configManager.hasConfigChanged(undefined)).to.be.true;
+          expect(configManager.hasConfigChanged(undefined!)).to.be.true;
         });
 
         context(`when the config has changed`, function () {
@@ -1137,7 +1145,7 @@ describe('ConfigManagerContract: tests', function () {
 
         it(`no 'workspace' directory paths exist`, async function () {
           const customIconsDirPath = './Path/To/Custom/Icons/Dir/';
-          vscodeManagerStub.getWorkspacePaths.returns(undefined);
+          vscodeManagerStub.getWorkspacePaths.returns(undefined!);
 
           const dirPath =
             await configManager.getCustomIconsDirPath(customIconsDirPath);
@@ -1235,6 +1243,13 @@ describe('ConfigManagerContract: tests', function () {
 
         expect(configManager.getPreset('some.unknown')).to.be.undefined;
         expect(inspectStub.getCall(2).calledWith('some.unknown')).to.be.true;
+      });
+
+      it(`returns 'undefined', if no preset name is provided`, function () {
+        inspectStub.resetHistory();
+
+        expect(configManager.getPreset()).to.be.undefined;
+        expect(inspectStub.called).to.be.false;
       });
     });
 
@@ -1443,6 +1458,21 @@ describe('ConfigManagerContract: tests', function () {
             }`,
             undefined,
             enums.VSCodeConfigurationTarget.Workspace,
+          ),
+        ).to.be.true;
+      });
+
+      it(`updates the setting when no inspected preset is available`, async function () {
+        inspectStub.returns(undefined);
+        const presetName = enums.PresetNames[enums.PresetNames.angular];
+
+        await configManager.updatePreset(presetName, true);
+
+        expect(
+          updateStub.calledOnceWith(
+            `${constants.vsicons.presets.fullname}.${presetName}`,
+            true,
+            undefined,
           ),
         ).to.be.true;
       });

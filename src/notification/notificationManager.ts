@@ -54,8 +54,8 @@ export class NotificationManager implements NotificationManagerContract {
     ...items: LangResourceLike[]
   ): { msg: string; msgItems: string[] } {
     let msg: string;
-    if (typeof message === 'string' && message.includes(' ')) {
-      const matchesLength: number = message.match(/%s/g).length;
+    if (typeof message === 'string' && message.includes('%s')) {
+      const matchesLength: number = message.match(/%s/g)!.length;
       const sItems: LangResourceLike[] = items.splice(0, matchesLength);
       const msgs: string[] = sItems.map((sItem: LangResourceLike): string =>
         this.i18nManager.localize(sItem),

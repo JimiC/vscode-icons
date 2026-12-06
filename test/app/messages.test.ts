@@ -522,7 +522,7 @@ describe('ExtensionManagerContract: messages tests', function () {
           const message = 'test';
           const items = ['item'];
           const cb = sinon.fake();
-          const cbArgs = [];
+          const cbArgs: unknown[] = [];
           notifyManagerStub.notifyInfo.resolves('btn');
 
           await showCustomizationMessage.call(
@@ -549,7 +549,7 @@ describe('ExtensionManagerContract: messages tests', function () {
           const message = 'test';
           const items = [enums.LangResourceKeys.reload];
           const cb = sinon.fake();
-          const cbArgs = [];
+          const cbArgs: unknown[] = [];
           await showCustomizationMessage.call(
             extensionManager,
             message,

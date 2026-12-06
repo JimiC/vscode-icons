@@ -13,7 +13,7 @@ import { Utils } from '../utils';
 export class ManifestBuilder {
   private static iconsRelativeDirPathFromSourceDir: string;
   private static iconsRelativeDirPathFromRootDir: string;
-  private static customIconDirPath: string;
+  private static customIconDirPath?: string;
 
   public static async buildManifest(
     files: types.FileCollection,
@@ -64,7 +64,7 @@ export class ManifestBuilder {
     vscSchema: types.VSCodeIconSchema,
   ): void {
     const isDisabled = (entry?: { disabled?: boolean }): boolean =>
-      !entry || entry.disabled;
+      !entry || !!entry.disabled;
     if (isDisabled(folders.default.folder)) {
       vscSchema.folder = '';
       vscSchema.folderExpanded = '';
@@ -246,7 +246,7 @@ export class ManifestBuilder {
   }
 
   private static async buildDefaultIconPath(
-    defaultExtension: types.DefaultExtension,
+    defaultExtension: types.DefaultExtension | undefined,
     schemaExtension: types.VSCodeIconPath,
     isFolder = false,
     isOpenFolder = false,
@@ -580,17 +580,17 @@ export class ManifestBuilder {
     let collection: types.FileExtension[];
 
     const officialFilter = (file: types.FileExtension): boolean =>
-      file.icon &&
+      !!file.icon &&
       (!file.disabled ||
         (file.icon.endsWith('_official') && file.icon !== 'json_official'));
 
     const angularFilter = (file: types.FileExtension): boolean =>
-      file.icon &&
+      !!file.icon &&
       (!file.disabled ||
         (file.icon.startsWith('ng_') && !file.icon.endsWith('2')));
 
     const nestFilter = (file: types.FileExtension): boolean =>
-      file.icon && (!file.disabled || file.icon.startsWith('nest_'));
+      !!file.icon && (!file.disabled || file.icon.startsWith('nest_'));
 
     switch (options) {
       case 'officialIcons':
@@ -727,15 +727,16 @@ export class ManifestBuilder {
         current.extensions?.forEach(populateFn);
 
         const hasGlobDefinitions =
-          current.filenamesGlob &&
+          !!current.filenamesGlob &&
           !!current.filenamesGlob.length &&
-          current.extensionsGlob &&
+          !!current.extensionsGlob &&
           !!current.extensionsGlob.length;
 
         if (hasGlobDefinitions) {
-          Utils.combine(current.filenamesGlob, current.extensionsGlob).forEach(
-            populateFn,
-          );
+          Utils.combine(
+            current.filenamesGlob!,
+            current.extensionsGlob!,
+          ).forEach(populateFn);
         }
 
         return old;
@@ -762,7 +763,7 @@ export class ManifestBuilder {
     const collection = officialIcons
       ? folders.supported.filter(
           (folder: types.FolderExtension): boolean =>
-            folder.icon &&
+            !!folder.icon &&
             (!folder.disabled ||
               (folder.icon.endsWith('_official') &&
                 folder.icon !== 'json_official')),
@@ -847,7 +848,7 @@ export class ManifestBuilder {
 
         return old;
       },
-      Promise.resolve({
+      Promise.resolve<types.BuildFolders>({
         defs: {},
         names: { folderNames: {}, folderNamesExpanded: {} },
         light: { folderNames: {}, folderNamesExpanded: {} },

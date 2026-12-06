@@ -40,18 +40,18 @@ describe('CustomsMerger: file extensions tests', function () {
       const { files } = await CustomsMerger.merge(
         customFiles,
         supportedFiles,
-        null,
+        undefined,
         extFolders,
         vsicons.presets,
       );
 
       const customDef = files.supported.find(
         (file: FileExtension) =>
-          file.icon === 'existing_icon' && file.extensions.includes('custom'),
+          file.icon === 'existing_icon' && file.extensions!.includes('custom'),
       );
 
       expect(customDef).to.exist;
-      expect(customDef.format).to.equal(enums.FileFormat.png);
+      expect(customDef!.format).to.equal(enums.FileFormat.png);
     });
 
     it(`'overrides' removes the specified icon`, async function () {
@@ -70,7 +70,7 @@ describe('CustomsMerger: file extensions tests', function () {
       const { files } = await CustomsMerger.merge(
         customFiles,
         extFiles,
-        null,
+        undefined,
         extFolders,
         vsicons.presets,
       );
@@ -105,7 +105,7 @@ describe('CustomsMerger: file extensions tests', function () {
       const { files } = await CustomsMerger.merge(
         customFiles,
         extFiles,
-        null,
+        undefined,
         extFolders,
         vsicons.presets,
       );
@@ -141,7 +141,7 @@ describe('CustomsMerger: file extensions tests', function () {
       const { files } = await CustomsMerger.merge(
         customFiles,
         supportedFiles,
-        null,
+        undefined,
         extFolders,
         vsicons.presets,
       );
@@ -170,7 +170,7 @@ describe('CustomsMerger: file extensions tests', function () {
         await CustomsMerger.merge(
           customFiles,
           extFiles,
-          null,
+          undefined,
           extFolders,
           vsicons.presets,
         )
@@ -199,7 +199,7 @@ describe('CustomsMerger: file extensions tests', function () {
         await CustomsMerger.merge(
           customFiles,
           extFiles,
-          null,
+          undefined,
           extFolders,
           vsicons.presets,
         )
@@ -233,7 +233,7 @@ describe('CustomsMerger: file extensions tests', function () {
         await CustomsMerger.merge(
           customFiles,
           extFiles,
-          null,
+          undefined,
           extFolders,
           vsicons.presets,
         )
@@ -324,7 +324,7 @@ describe('CustomsMerger: file extensions tests', function () {
         const { files } = await CustomsMerger.merge(
           customFiles,
           extFiles,
-          null,
+          undefined,
           extFolders,
           vsicons.presets,
         );
@@ -360,7 +360,7 @@ describe('CustomsMerger: file extensions tests', function () {
         const { files } = await CustomsMerger.merge(
           customFiles,
           extFiles,
-          null,
+          undefined,
           extFolders,
           vsicons.presets,
         );
@@ -371,7 +371,7 @@ describe('CustomsMerger: file extensions tests', function () {
               (ef: FileExtension) =>
                 JSON.stringify(ef.extensions) ===
                 JSON.stringify(customFiles.supported[0].extensions),
-            ).icon,
+            )!.icon,
         );
         const newDefs = files.supported.filter(
           (file: FileExtension) => file.icon === customFiles.supported[0].icon,
@@ -401,7 +401,7 @@ describe('CustomsMerger: file extensions tests', function () {
           await CustomsMerger.merge(
             customFiles,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           )
@@ -432,7 +432,7 @@ describe('CustomsMerger: file extensions tests', function () {
           await CustomsMerger.merge(
             customFiles,
             extFiles,
-            null,
+            undefined,
             extFolders,
             vsicons.presets,
           )
