@@ -155,6 +155,12 @@ export interface ExtensionCollection<T> {
   supported: T[];
 }
 
+export interface SortedExtensionCache<T extends Extension> {
+  entries: T[];
+  icons: string[];
+  sorted: T[];
+}
+
 export interface IconManifest {
   api: ApiIconSchema;
   vscode: VSCodeIconSchema;

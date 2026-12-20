@@ -11,11 +11,33 @@ import {
 import { Utils } from '../utils';
 
 export class ManifestBuilder {
-  private static iconsRelativeDirPathFromSourceDir: string;
-  private static iconsRelativeDirPathFromRootDir: string;
-  private static customIconDirPath: string;
+  private static readonly sortedFileCollections = new WeakMap<
+    types.FileExtension[],
+    types.SortedExtensionCache<types.FileExtension>
+  >();
+  private static readonly sortedFolderCollections = new WeakMap<
+    types.FolderExtension[],
+    types.SortedExtensionCache<types.FolderExtension>
+  >();
+  private iconsRelativeDirPathFromSourceDir: string;
+  private iconsRelativeDirPathFromRootDir: string;
+  private customIconDirPath: string;
+  private iconsAbsoluteDirPath: string;
+  private readonly customIconExistenceCache = new Map<string, boolean>();
 
   public static async buildManifest(
+    files: types.FileCollection,
+    folders: types.FolderCollection,
+    customIconsDirPath?: string,
+  ): Promise<types.IconManifest> {
+    return new ManifestBuilder().buildManifest(
+      files,
+      folders,
+      customIconsDirPath,
+    );
+  }
+
+  private async buildManifest(
     files: types.FileCollection,
     folders: types.FolderCollection,
     customIconsDirPath?: string,
@@ -59,7 +81,7 @@ export class ManifestBuilder {
     return finalManifest;
   }
 
-  private static updateFolderIconMappings(
+  private updateFolderIconMappings(
     folders: types.FolderCollection,
     vscSchema: types.VSCodeIconSchema,
   ): void {
@@ -83,7 +105,7 @@ export class ManifestBuilder {
     }
   }
 
-  private static async configureVSCodeIconDefinitions(
+  private async configureVSCodeIconDefinitions(
     files: types.FileCollection,
     folders: types.FolderCollection,
     vscSchema: types.VSCodeIconSchema,
@@ -167,7 +189,7 @@ export class ManifestBuilder {
     );
   }
 
-  private static configureApiDefaultIcons(
+  private configureApiDefaultIcons(
     vscDefs: types.VSCodeIconDefinition,
   ): types.ApiIconSchema {
     // In production environment, return the default API schema immediately
@@ -209,7 +231,7 @@ export class ManifestBuilder {
     return apiSchema;
   }
 
-  private static configureZedThemesDirectoryIcons(
+  private configureZedThemesDirectoryIcons(
     vscDefs: types.VSCodeIconDefinition,
   ): types.ZedIconSchema {
     // In production environment, return the default Zed schema immediately
@@ -238,14 +260,14 @@ export class ManifestBuilder {
     return zedSchema;
   }
 
-  private static toIconFolderPath(iconPath: string): string {
+  private toIconFolderPath(iconPath: string): string {
     const sourceIconsPrefix = this.iconsRelativeDirPathFromSourceDir;
     return iconPath.startsWith(sourceIconsPrefix)
       ? `${this.iconsRelativeDirPathFromRootDir}${iconPath.slice(sourceIconsPrefix.length)}`
       : iconPath;
   }
 
-  private static async buildDefaultIconPath(
+  private async buildDefaultIconPath(
     defaultExtension: types.DefaultExtension,
     schemaExtension: types.VSCodeIconPath,
     isFolder = false,
@@ -271,7 +293,7 @@ export class ManifestBuilder {
     return Utils.pathUnixJoin(fPath, filename);
   }
 
-  private static async buildJsonStructure(
+  private async buildJsonStructure(
     files: types.FileCollection,
     folders: types.FolderCollection,
     apiSchema: types.ApiIconSchema,
@@ -342,7 +364,7 @@ export class ManifestBuilder {
     return { api: apiFinalSchema, vscode: vscFinalSchema, zed: zedFinalSchema };
   }
 
-  private static generateZedJsonStructure(
+  private generateZedJsonStructure(
     options: types.ZedJsonStructureOptions,
   ): types.ZedIconSchema {
     let zedFinalSchema = this.buildZedJsonStructure(
@@ -388,7 +410,7 @@ export class ManifestBuilder {
     return zedFinalSchema;
   }
 
-  private static buildVSCJsonStructure(
+  private buildVSCJsonStructure(
     files: types.BuildFiles,
     folders: types.BuildFolders,
     schema: types.VSCodeIconSchema,
@@ -413,7 +435,7 @@ export class ManifestBuilder {
     return schema;
   }
 
-  private static buildZedJsonStructure(
+  private buildZedJsonStructure(
     files: types.BuildFiles,
     folders: types.BuildFolders,
     schema: types.ZedIconSchema,
@@ -507,7 +529,7 @@ export class ManifestBuilder {
     return schema;
   }
 
-  private static buildAPIJsonStructure(
+  private buildAPIJsonStructure(
     files: types.BuildFiles,
     folders: types.BuildFolders,
     schema: types.ApiIconSchema,
@@ -570,14 +592,12 @@ export class ManifestBuilder {
     return schema;
   }
 
-  private static buildFiles(
+  private async buildFiles(
     files: types.FileCollection,
     hasDefaultLightFile: boolean,
     options?: 'officialIcons' | 'angularIcons' | 'nestIcons',
   ): Promise<types.BuildFiles> {
     const sts = constants.iconsManifest;
-
-    let collection: types.FileExtension[];
 
     const officialFilter = (file: types.FileExtension): boolean =>
       file.icon &&
@@ -592,273 +612,269 @@ export class ManifestBuilder {
     const nestFilter = (file: types.FileExtension): boolean =>
       file.icon && (!file.disabled || file.icon.startsWith('nest_'));
 
+    let collection: types.FileExtension[];
+    const sortedCollection = this.sortFilesByIcon(files.supported);
+
     switch (options) {
       case 'officialIcons':
-        collection = files.supported.filter(officialFilter);
+        collection = sortedCollection.filter(officialFilter);
         break;
 
       case 'angularIcons':
-        collection = files.supported.filter(
+        collection = sortedCollection.filter(
           (file: types.FileExtension): boolean =>
             officialFilter(file) || angularFilter(file),
         );
         break;
 
       case 'nestIcons':
-        collection = files.supported.filter(
+        collection = sortedCollection.filter(
           (file: types.FileExtension): boolean =>
             officialFilter(file) || nestFilter(file),
         );
         break;
 
       default:
-        collection = files.supported.filter(
+        collection = sortedCollection.filter(
           (file: types.FileExtension): boolean => !file.disabled && !!file.icon,
         );
         break;
     }
 
-    const sortedCollection = this.sortByIcon<types.FileExtension>(collection);
-    const uniqueCollection = sortedCollection.filter(
+    const uniqueCollection = collection.filter(
       (item: types.FileExtension, index: number): boolean =>
-        index === 0 || item !== sortedCollection[index - 1],
+        index === 0 || item !== collection[index - 1],
     );
-    return uniqueCollection.reduce(
-      async (previous, current): Promise<types.BuildFiles> => {
-        const old = await previous;
-        const defs = old.defs;
-        const names = old.names;
-        const language = old.language;
-        const light = old.light;
-        const icon = current.icon;
-        const hasLightVersion = current.light;
-        const iconFileType = `${sts.fileTypePrefix}${icon}`;
-        const iconFileLightType = `${sts.fileTypeLightPrefix}${icon}`;
-        const iconFileExtension = Utils.fileFormatToString(current.format);
-        const filename = `${
-          hasLightVersion ? iconFileLightType : iconFileType
-        }${sts.iconSuffix}${iconFileExtension}`;
-        const fileIconPath = await this.getIconPath(filename);
-        const filePath = Utils.pathUnixJoin(fileIconPath, iconFileType);
-        const fileLightPath = Utils.pathUnixJoin(
-          fileIconPath,
-          iconFileLightType,
-        );
-        const iconFileDefinition = `${sts.definitionFilePrefix}${icon}`;
-        const iconFileLightDefinition = `${sts.definitionFileLightPrefix}${icon}`;
-        const isFilename = current.filename;
+    const result: types.BuildFiles = {
+      defs: {},
+      names: { fileExtensions: {}, fileNames: {} },
+      light: {
+        fileExtensions: {},
+        fileNames: {},
+        language: { fileExtensions: {}, fileNames: {}, languageIds: {} },
+      },
+      language: { fileExtensions: {}, fileNames: {}, languageIds: {} },
+    };
+    for (const current of uniqueCollection) {
+      const defs = result.defs;
+      const names = result.names;
+      const language = result.language;
+      const light = result.light;
+      const icon = current.icon;
+      const hasLightVersion = current.light;
+      const iconFileType = `${sts.fileTypePrefix}${icon}`;
+      const iconFileLightType = `${sts.fileTypeLightPrefix}${icon}`;
+      const iconFileExtension = Utils.fileFormatToString(current.format);
+      const filename = `${
+        hasLightVersion ? iconFileLightType : iconFileType
+      }${sts.iconSuffix}${iconFileExtension}`;
+      const fileIconPath = await this.getIconPath(filename);
+      const filePath = Utils.pathUnixJoin(fileIconPath, iconFileType);
+      const fileLightPath = Utils.pathUnixJoin(fileIconPath, iconFileLightType);
+      const iconFileDefinition = `${sts.definitionFilePrefix}${icon}`;
+      const iconFileLightDefinition = `${sts.definitionFileLightPrefix}${icon}`;
+      const isFilename = current.filename;
 
-        defs[iconFileDefinition] = {
+      defs[iconFileDefinition] = {
+        iconPath: `${filePath}${sts.iconSuffix}${iconFileExtension}`,
+      };
+
+      if (hasDefaultLightFile && !hasLightVersion) {
+        defs[iconFileLightDefinition] = {
           iconPath: `${filePath}${sts.iconSuffix}${iconFileExtension}`,
         };
+      }
 
-        if (hasDefaultLightFile && !hasLightVersion) {
-          defs[iconFileLightDefinition] = {
-            iconPath: `${filePath}${sts.iconSuffix}${iconFileExtension}`,
-          };
-        }
+      if (hasLightVersion) {
+        defs[iconFileLightDefinition] = {
+          iconPath: `${fileLightPath}${sts.iconSuffix}${iconFileExtension}`,
+        };
+      }
 
-        if (hasLightVersion) {
-          defs[iconFileLightDefinition] = {
-            iconPath: `${fileLightPath}${sts.iconSuffix}${iconFileExtension}`,
-          };
-        }
-
-        if (current.languages) {
-          const assignLanguages = (
-            langId: string,
-            lang: types.Language,
-          ): void => {
-            language.languageIds[langId] = iconFileDefinition;
-            // assign known extensions and filenames
-            lang.knownExtensions?.forEach((ext: string): void => {
-              language.fileExtensions[ext] = iconFileDefinition;
-            });
-            lang.knownFilenames?.forEach((name: string): void => {
-              language.fileNames[name] = iconFileDefinition;
-            });
-          };
-
-          const assignLanguagesLight = (
-            langId: string,
-            lang: types.Language,
-          ): void => {
-            const iconDef = hasLightVersion
-              ? iconFileLightDefinition
-              : iconFileDefinition;
-            light.language.languageIds[langId] = iconDef;
-            // assign known extensions and filenames
-            lang.knownExtensions?.forEach((ext: string): void => {
-              light.language.fileExtensions[ext] = iconDef;
-            });
-            lang.knownFilenames?.forEach((name: string): void => {
-              light.language.fileNames[name] = iconDef;
-            });
-          };
-
-          current.languages.forEach((lang: types.Language): void => {
-            if (Array.isArray(lang.ids)) {
-              lang.ids.forEach((id: string): void => {
-                assignLanguages(id, lang);
-                assignLanguagesLight(id, lang);
-              });
-            } else {
-              assignLanguages(lang.ids, lang);
-              assignLanguagesLight(lang.ids, lang);
-            }
+      if (current.languages) {
+        const assignLanguages = (
+          langId: string,
+          lang: types.Language,
+        ): void => {
+          language.languageIds[langId] = iconFileDefinition;
+          // assign known extensions and filenames
+          lang.knownExtensions?.forEach((ext: string): void => {
+            language.fileExtensions[ext] = iconFileDefinition;
           });
-        }
-
-        const populateFn = (extension: string): void => {
-          if (isFilename) {
-            names.fileNames[extension] = iconFileDefinition;
-            light.fileNames[extension] = hasLightVersion
-              ? iconFileLightDefinition
-              : iconFileDefinition;
-          } else {
-            const noDotExtension = Utils.removeFirstDot(extension);
-            names.fileExtensions[noDotExtension] = iconFileDefinition;
-            light.fileExtensions[noDotExtension] = hasLightVersion
-              ? iconFileLightDefinition
-              : iconFileDefinition;
-          }
+          lang.knownFilenames?.forEach((name: string): void => {
+            language.fileNames[name] = iconFileDefinition;
+          });
         };
 
-        current.extensions?.forEach(populateFn);
+        const assignLanguagesLight = (
+          langId: string,
+          lang: types.Language,
+        ): void => {
+          const iconDef = hasLightVersion
+            ? iconFileLightDefinition
+            : iconFileDefinition;
+          light.language.languageIds[langId] = iconDef;
+          // assign known extensions and filenames
+          lang.knownExtensions?.forEach((ext: string): void => {
+            light.language.fileExtensions[ext] = iconDef;
+          });
+          lang.knownFilenames?.forEach((name: string): void => {
+            light.language.fileNames[name] = iconDef;
+          });
+        };
 
-        const hasGlobDefinitions =
-          current.filenamesGlob &&
-          !!current.filenamesGlob.length &&
-          current.extensionsGlob &&
-          !!current.extensionsGlob.length;
+        current.languages.forEach((lang: types.Language): void => {
+          if (Array.isArray(lang.ids)) {
+            lang.ids.forEach((id: string): void => {
+              assignLanguages(id, lang);
+              assignLanguagesLight(id, lang);
+            });
+          } else {
+            assignLanguages(lang.ids, lang);
+            assignLanguagesLight(lang.ids, lang);
+          }
+        });
+      }
 
-        if (hasGlobDefinitions) {
-          Utils.combine(current.filenamesGlob, current.extensionsGlob).forEach(
-            populateFn,
-          );
+      const populateFn = (extension: string): void => {
+        if (isFilename) {
+          names.fileNames[extension] = iconFileDefinition;
+          light.fileNames[extension] = hasLightVersion
+            ? iconFileLightDefinition
+            : iconFileDefinition;
+        } else {
+          const noDotExtension = Utils.removeFirstDot(extension);
+          names.fileExtensions[noDotExtension] = iconFileDefinition;
+          light.fileExtensions[noDotExtension] = hasLightVersion
+            ? iconFileLightDefinition
+            : iconFileDefinition;
         }
+      };
 
-        return old;
-      },
-      Promise.resolve<types.BuildFiles>({
-        defs: {},
-        names: { fileExtensions: {}, fileNames: {} },
-        light: {
-          fileExtensions: {},
-          fileNames: {},
-          language: { fileExtensions: {}, fileNames: {}, languageIds: {} },
-        },
-        language: { fileExtensions: {}, fileNames: {}, languageIds: {} },
-      }),
-    );
+      current.extensions?.forEach(populateFn);
+
+      const hasGlobDefinitions =
+        current.filenamesGlob &&
+        !!current.filenamesGlob.length &&
+        current.extensionsGlob &&
+        !!current.extensionsGlob.length;
+
+      if (hasGlobDefinitions) {
+        Utils.combine(current.filenamesGlob, current.extensionsGlob).forEach(
+          populateFn,
+        );
+      }
+    }
+    return result;
   }
 
-  private static buildFolders(
+  private async buildFolders(
     folders: types.FolderCollection,
     hasDefaultLightFolder: boolean,
     officialIcons = false,
   ): Promise<types.BuildFolders> {
     const sts = constants.iconsManifest;
+    const sortedCollection = this.sortFoldersByIcon(folders.supported);
     const collection = officialIcons
-      ? folders.supported.filter(
+      ? sortedCollection.filter(
           (folder: types.FolderExtension): boolean =>
             folder.icon &&
             (!folder.disabled ||
               (folder.icon.endsWith('_official') &&
                 folder.icon !== 'json_official')),
         )
-      : folders.supported.filter(
+      : sortedCollection.filter(
           (folder: types.FolderExtension): boolean =>
             !folder.disabled && !!folder.icon,
         );
-    return this.sortByIcon<types.FolderExtension>(collection).reduce(
-      async (previous, current): Promise<types.BuildFolders> => {
-        const old = await previous;
-        const defs = old.defs;
-        const names = old.names;
-        const light = old.light;
-        const icon = current.icon;
-        const hasLightVersion = current.light;
-        const iconFolderType = `${sts.folderTypePrefix}${icon}`;
-        const iconFolderLightType = `${sts.folderTypeLightPrefix}${icon}`;
-        const iconFileExtension = Utils.fileFormatToString(current.format);
-        const folderName = `${
-          hasLightVersion ? iconFolderLightType : iconFolderType
-        }${sts.iconSuffix}${iconFileExtension}`;
-        const openFolderName = `${
-          hasLightVersion ? iconFolderLightType : iconFolderType
-        }_opened${sts.iconSuffix}${iconFileExtension}`;
-        const folderIconPath = await this.getIconPath(folderName);
-        const openFolderIconPath = await this.getIconPath(openFolderName);
-        const folderPath = Utils.pathUnixJoin(folderIconPath, iconFolderType);
-        const folderLightPath = Utils.pathUnixJoin(
-          folderIconPath,
-          iconFolderLightType,
+    const result: types.BuildFolders = {
+      defs: {},
+      names: { folderNames: {}, folderNamesExpanded: {} },
+      light: { folderNames: {}, folderNamesExpanded: {} },
+    };
+    for (const current of collection) {
+      const defs = result.defs;
+      const names = result.names;
+      const light = result.light;
+      const icon = current.icon;
+      const hasLightVersion = current.light;
+      const iconFolderType = `${sts.folderTypePrefix}${icon}`;
+      const iconFolderLightType = `${sts.folderTypeLightPrefix}${icon}`;
+      const iconFileExtension = Utils.fileFormatToString(current.format);
+      const folderName = `${
+        hasLightVersion ? iconFolderLightType : iconFolderType
+      }${sts.iconSuffix}${iconFileExtension}`;
+      const openFolderName = `${
+        hasLightVersion ? iconFolderLightType : iconFolderType
+      }_opened${sts.iconSuffix}${iconFileExtension}`;
+      const folderIconPath = await this.getIconPath(folderName);
+      const openFolderIconPath = await this.getIconPath(openFolderName);
+      const folderPath = Utils.pathUnixJoin(folderIconPath, iconFolderType);
+      const folderLightPath = Utils.pathUnixJoin(
+        folderIconPath,
+        iconFolderLightType,
+      );
+      const openFolderPath = `${folderPath}_opened`;
+      const openFolderLightPath = `${folderLightPath}_opened`;
+      const iconFolderDefinition = `${sts.definitionFolderPrefix}${icon}`;
+      const iconFolderLightDefinition = `${sts.definitionFolderLightPrefix}${icon}`;
+      const iconOpenFolderDefinition = `${iconFolderDefinition}_open`;
+      const iconOpenFolderLightDefinition = `${iconFolderLightDefinition}_open`;
+
+      if (folderIconPath !== openFolderIconPath) {
+        throw new Error(
+          `Folder icons for '${icon}' must be placed in the same directory`,
         );
-        const openFolderPath = `${folderPath}_opened`;
-        const openFolderLightPath = `${folderLightPath}_opened`;
-        const iconFolderDefinition = `${sts.definitionFolderPrefix}${icon}`;
-        const iconFolderLightDefinition = `${sts.definitionFolderLightPrefix}${icon}`;
-        const iconOpenFolderDefinition = `${iconFolderDefinition}_open`;
-        const iconOpenFolderLightDefinition = `${iconFolderLightDefinition}_open`;
+      }
 
-        if (folderIconPath !== openFolderIconPath) {
-          throw new Error(
-            `Folder icons for '${icon}' must be placed in the same directory`,
-          );
-        }
+      defs[iconFolderDefinition] = {
+        iconPath: `${folderPath}${sts.iconSuffix}${iconFileExtension}`,
+      };
+      defs[iconOpenFolderDefinition] = {
+        iconPath: `${openFolderPath}${sts.iconSuffix}${iconFileExtension}`,
+      };
 
-        defs[iconFolderDefinition] = {
+      if (hasDefaultLightFolder && !hasLightVersion) {
+        defs[iconFolderLightDefinition] = {
           iconPath: `${folderPath}${sts.iconSuffix}${iconFileExtension}`,
         };
-        defs[iconOpenFolderDefinition] = {
+        defs[iconOpenFolderLightDefinition] = {
           iconPath: `${openFolderPath}${sts.iconSuffix}${iconFileExtension}`,
         };
+      }
 
-        if (hasDefaultLightFolder && !hasLightVersion) {
-          defs[iconFolderLightDefinition] = {
-            iconPath: `${folderPath}${sts.iconSuffix}${iconFileExtension}`,
-          };
-          defs[iconOpenFolderLightDefinition] = {
-            iconPath: `${openFolderPath}${sts.iconSuffix}${iconFileExtension}`,
-          };
-        }
+      if (hasLightVersion) {
+        defs[iconFolderLightDefinition] = {
+          iconPath: `${folderLightPath}${sts.iconSuffix}${iconFileExtension}`,
+        };
+        defs[iconOpenFolderLightDefinition] = {
+          iconPath: `${openFolderLightPath}${sts.iconSuffix}${iconFileExtension}`,
+        };
+      }
 
-        if (hasLightVersion) {
-          defs[iconFolderLightDefinition] = {
-            iconPath: `${folderLightPath}${sts.iconSuffix}${iconFileExtension}`,
-          };
-          defs[iconOpenFolderLightDefinition] = {
-            iconPath: `${openFolderLightPath}${sts.iconSuffix}${iconFileExtension}`,
-          };
-        }
-
-        current.extensions?.forEach((extension: string): void => {
-          const key = extension;
-          names.folderNames[key] = iconFolderDefinition;
-          names.folderNamesExpanded[key] = iconOpenFolderDefinition;
-          light.folderNames[key] = hasLightVersion
-            ? iconFolderLightDefinition
-            : iconFolderDefinition;
-          light.folderNamesExpanded[key] = hasLightVersion
-            ? iconOpenFolderLightDefinition
-            : iconOpenFolderDefinition;
-        });
-
-        return old;
-      },
-      Promise.resolve({
-        defs: {},
-        names: { folderNames: {}, folderNamesExpanded: {} },
-        light: { folderNames: {}, folderNamesExpanded: {} },
-      }),
-    );
+      current.extensions?.forEach((extension: string): void => {
+        const key = extension;
+        names.folderNames[key] = iconFolderDefinition;
+        names.folderNamesExpanded[key] = iconOpenFolderDefinition;
+        light.folderNames[key] = hasLightVersion
+          ? iconFolderLightDefinition
+          : iconFolderDefinition;
+        light.folderNamesExpanded[key] = hasLightVersion
+          ? iconOpenFolderLightDefinition
+          : iconOpenFolderDefinition;
+      });
+    }
+    return result;
   }
 
-  private static async getIconPath(filename: string): Promise<string> {
+  private getIconPath(filename: string): Promise<string> | string {
     if (!this.customIconDirPath) {
       return this.iconsRelativeDirPathFromSourceDir;
     }
+    return this.getCustomIconPath(filename);
+  }
+
+  private async getCustomIconPath(filename: string): Promise<string> {
     const absPath = Utils.pathUnixJoin(
       this.customIconDirPath,
       constants.extension.customIconFolderName,
@@ -867,6 +883,9 @@ export class ManifestBuilder {
     if (!hasCustomIcon) {
       return this.iconsRelativeDirPathFromSourceDir;
     }
+    if (this.iconsAbsoluteDirPath) {
+      return this.iconsAbsoluteDirPath;
+    }
     const belongToSameDrive: boolean = Utils.belongToSameDrive(
       absPath,
       ConfigManager.sourceDir,
@@ -874,21 +893,86 @@ export class ManifestBuilder {
     const sanitizedFolderPath: string = belongToSameDrive
       ? ConfigManager.sourceDir
       : Utils.overwriteDrive(absPath, ConfigManager.sourceDir);
-    return Utils.getRelativePath(sanitizedFolderPath, absPath, false);
+    this.iconsAbsoluteDirPath = await Utils.getRelativePath(
+      sanitizedFolderPath,
+      absPath,
+      false,
+    );
+    return this.iconsAbsoluteDirPath;
   }
 
-  private static async hasCustomIcon(
+  private async hasCustomIcon(
     folderPath: string,
     filename: string,
   ): Promise<boolean> {
     const relativePath = await Utils.getRelativePath('.', folderPath, false);
     const filePath = Utils.pathUnixJoin(relativePath, filename);
-    return existsAsync(filePath);
+    if (this.customIconExistenceCache.has(filePath)) {
+      return this.customIconExistenceCache.get(filePath);
+    }
+    const exists = await existsAsync(filePath);
+    this.customIconExistenceCache.set(filePath, exists);
+    return exists;
   }
 
-  private static sortByIcon<T extends types.Extension>(collection: T[]): T[] {
-    return [...collection].sort((left: T, right: T): number =>
-      left.icon < right.icon ? -1 : left.icon > right.icon ? 1 : 0,
-    );
+  private sortFilesByIcon(
+    collection: types.FileExtension[],
+  ): types.FileExtension[] {
+    const cached = ManifestBuilder.sortedFileCollections.get(collection);
+    if (
+      cached &&
+      cached.entries.length === collection.length &&
+      cached.entries.every(
+        (entry: types.FileExtension, index: number): boolean =>
+          entry === collection[index] &&
+          cached.icons[index] === collection[index].icon,
+      )
+    ) {
+      return cached.sorted;
+    }
+    const sorted = collection
+      .filter((file: types.FileExtension): boolean => !!file.icon)
+      .sort((left: types.FileExtension, right: types.FileExtension): number =>
+        left.icon < right.icon ? -1 : left.icon > right.icon ? 1 : 0,
+      );
+    ManifestBuilder.sortedFileCollections.set(collection, {
+      entries: [...collection],
+      icons: collection.map(
+        (entry: types.FileExtension): string | undefined => entry.icon,
+      ),
+      sorted,
+    });
+    return sorted;
+  }
+
+  private sortFoldersByIcon(
+    collection: types.FolderExtension[],
+  ): types.FolderExtension[] {
+    const cached = ManifestBuilder.sortedFolderCollections.get(collection);
+    if (
+      cached &&
+      cached.entries.length === collection.length &&
+      cached.entries.every(
+        (entry: types.FolderExtension, index: number): boolean =>
+          entry === collection[index] &&
+          cached.icons[index] === collection[index].icon,
+      )
+    ) {
+      return cached.sorted;
+    }
+    const sorted = collection
+      .filter((folder: types.FolderExtension): boolean => !!folder.icon)
+      .sort(
+        (left: types.FolderExtension, right: types.FolderExtension): number =>
+          left.icon < right.icon ? -1 : left.icon > right.icon ? 1 : 0,
+      );
+    ManifestBuilder.sortedFolderCollections.set(collection, {
+      entries: [...collection],
+      icons: collection.map(
+        (entry: types.FolderExtension): string | undefined => entry.icon,
+      ),
+      sorted,
+    });
+    return sorted;
   }
 }

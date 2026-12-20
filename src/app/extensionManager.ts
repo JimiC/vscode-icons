@@ -570,9 +570,19 @@ export class ExtensionManager implements types.ExtensionManagerContract {
       default: associations.folderDefault,
       supported: associations.folders,
     };
+    const files =
+      customFiles.supported.length > 0 ||
+      Object.values(customFiles.default).some(Boolean)
+        ? customFiles
+        : undefined;
+    const folders =
+      customFolders.supported.length > 0 ||
+      Object.values(customFolders.default).some(Boolean)
+        ? customFolders
+        : undefined;
     const iconsManifest = await this.iconsGenerator.generateIconsManifest(
-      customFiles,
-      customFolders,
+      files,
+      folders,
       projectDetectionResults,
     );
     return this.iconsGenerator.persist(iconsManifest);

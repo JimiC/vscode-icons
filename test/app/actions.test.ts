@@ -449,8 +449,8 @@ describe('ExtensionManagerContract: actions tests', function () {
 
           expect(
             iconsGeneratorStub.generateIconsManifest.calledOnceWithExactly(
-              files,
-              folders,
+              undefined,
+              undefined,
               undefined,
             ),
           ).to.be.true;
@@ -472,13 +472,61 @@ describe('ExtensionManagerContract: actions tests', function () {
 
           expect(
             iconsGeneratorStub.generateIconsManifest.calledOnceWithExactly(
-              files,
-              folders,
+              undefined,
+              undefined,
               projectDetectionResults,
             ),
           ).to.be.true;
           expect(
             iconsGeneratorStub.persist.calledOnceWithExactly(defaultManifest),
+          ).to.be.true;
+        });
+
+        it(`omits default files when folders are customized`, async function () {
+          folders.supported.push({ icon: 'custom', extensions: ['custom'] });
+
+          await applyCustomization.call(extensionManager);
+
+          expect(
+            iconsGeneratorStub.generateIconsManifest.calledOnceWithExactly(
+              undefined,
+              folders,
+              undefined,
+            ),
+          ).to.be.true;
+        });
+
+        it(`omits default folders when files are customized`, async function () {
+          files.supported.push({ icon: 'custom', extensions: ['custom'] });
+
+          await applyCustomization.call(extensionManager);
+
+          expect(
+            iconsGeneratorStub.generateIconsManifest.calledOnceWithExactly(
+              files,
+              undefined,
+              undefined,
+            ),
+          ).to.be.true;
+        });
+
+        it(`omits default collections with null default values`, async function () {
+          Object.assign(files.default, { file: null, file_light: null });
+          Object.assign(folders.default, {
+            folder: null,
+            folder_light: null,
+            root_folder: null,
+            root_folder_light: null,
+          });
+
+          await applyCustomization.call(extensionManager);
+
+          expect(
+            iconsGeneratorStub.generateIconsManifest.calledOnceWithExactly(
+              undefined,
+              undefined,
+              undefined,
+            ),
           ).to.be.true;
         });
       });

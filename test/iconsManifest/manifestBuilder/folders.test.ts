@@ -8,6 +8,7 @@ import { expect } from 'chai';
 import * as sinon from 'sinon';
 
 import * as fsAsync from '../../../src/common/fsAsync';
+import { ConfigManager } from '../../../src/configuration/configManager';
 import { constants } from '../../../src/constants';
 import { ManifestBuilder } from '../../../src/iconsManifest';
 import * as enums from '../../../src/types/enums';
@@ -20,6 +21,7 @@ describe('ManifestBuilder: folders icons test', function () {
     let pathUnixJoinStub: sinon.SinonStub;
     let emptyFileCollection: FileCollection;
     let fileFormatToStringStub: sinon.SinonStub;
+    let getRelativePathStub: sinon.SinonStub;
 
     const iconsDirRelativeBasePath = '../../path/to/icons/dir';
 
@@ -30,7 +32,9 @@ describe('ManifestBuilder: folders icons test', function () {
         .stub(Utils, 'fileFormatToString')
         .returns('.svg');
 
-      sandbox.stub(Utils, 'getRelativePath').resolves(iconsDirRelativeBasePath);
+      getRelativePathStub = sandbox
+        .stub(Utils, 'getRelativePath')
+        .resolves(iconsDirRelativeBasePath);
       pathUnixJoinStub = sandbox
         .stub(Utils, 'pathUnixJoin')
         .callsFake((fpath: string, file: string) => `${fpath}/${file}`);
@@ -67,6 +71,41 @@ describe('ManifestBuilder: folders icons test', function () {
       expect(icon.iconPath).to.equal(
         `${iconsDirRelativeBasePath}/${constants.iconsManifest.folderTypePrefix}${folder.icon}${constants.iconsManifest.iconSuffix}.png`,
       );
+    });
+
+    it('sorts unsorted folder icons while preserving equal-icon associations', async function () {
+      const folders = structuredClone(fixtFolders);
+      folders.supported = [
+        { icon: 'zulu', extensions: ['shared'] },
+        { icon: 'alpha', extensions: ['first'] },
+        { icon: 'alpha', extensions: ['second', 'shared'] },
+      ];
+
+      const manifest = await ManifestBuilder.buildManifest(
+        emptyFileCollection,
+        folders,
+      );
+
+      expect(manifest.vscode.folderNames.first).to.equal('_fd_alpha');
+      expect(manifest.vscode.folderNames.second).to.equal('_fd_alpha');
+      expect(manifest.vscode.folderNames.shared).to.equal('_fd_zulu');
+    });
+
+    it('ignores entries without icons before sorting folder associations', async function () {
+      const folders = structuredClone(fixtFolders);
+      folders.supported = [
+        { icon: 'zulu', extensions: ['shared'] },
+        { icon: undefined, extensions: ['ignored'] },
+        { icon: 'alpha', extensions: ['shared'] },
+      ];
+
+      const manifest = await ManifestBuilder.buildManifest(
+        emptyFileCollection,
+        folders,
+      );
+
+      expect(manifest.vscode.folderNames.shared).to.equal('_fd_zulu');
+      expect(manifest.vscode.folderNames).not.to.have.property('ignored');
     });
 
     it('creates a definition without mappings when extensions are undefined', async function () {
@@ -2591,19 +2630,18 @@ describe('ManifestBuilder: folders icons test', function () {
 
       context(`an Error gets thrown`, function () {
         it(`if the closed and opened icons are NOT in the same directory`, async function () {
-          sandbox
-            .stub(
-              ManifestBuilder as unknown as {
-                getIconPath(filename: string): Promise<string>;
-              },
-              'getIconPath',
+          getRelativePathStub
+            .withArgs(
+              ConfigManager.sourceDir,
+              `${customIconDirPath}/${constants.extension.customIconFolderName}`,
+              false,
             )
-            .callsFake((file: string) =>
-              Promise.resolve(
-                /opened/g.test(file) ? '' : iconsDirRelativeBasePath,
-              ),
-            );
+            .resolves('custom-icons');
+          existsAsyncStub
+            .withArgs(`${iconsDirRelativeBasePath}/folder_type_api_opened.svg`)
+            .resolves(false);
 
+          let thrown: unknown;
           try {
             await ManifestBuilder.buildManifest(
               emptyFileCollection,
@@ -2611,10 +2649,12 @@ describe('ManifestBuilder: folders icons test', function () {
               customIconDirPath,
             );
           } catch (error) {
-            expect(error).to.match(
-              /Folder icons for '.*' must be placed in the same directory/,
-            );
+            thrown = error;
           }
+          expect(thrown).to.be.instanceOf(Error);
+          expect((thrown as Error).message).to.match(
+            /Folder icons for '.*' must be placed in the same directory/,
+          );
         });
       });
 

@@ -22,6 +22,7 @@ describe('ManifestBuilder: files icons test', function () {
     let pathUnixJoinStub: sinon.SinonStub;
     let emptyFolderCollection: FolderCollection;
     let fileFormatToStringStub: sinon.SinonStub;
+    let getRelativePathStub: sinon.SinonStub;
 
     const iconsDirRelativeBasePath = '../../path/to/icons/dir';
 
@@ -55,7 +56,9 @@ describe('ManifestBuilder: files icons test', function () {
             [],
           ),
         );
-      sandbox.stub(Utils, 'getRelativePath').resolves(iconsDirRelativeBasePath);
+      getRelativePathStub = sandbox
+        .stub(Utils, 'getRelativePath')
+        .resolves(iconsDirRelativeBasePath);
       pathUnixJoinStub = sandbox
         .stub(Utils, 'pathUnixJoin')
         .callsFake((fpath: string, file: string) => `${fpath}/${file}`);
@@ -107,6 +110,53 @@ describe('ManifestBuilder: files icons test', function () {
       expect(icon.iconPath).to.equal(
         `${iconsDirRelativeBasePath}/${constants.iconsManifest.fileTypePrefix}${file.icon}${constants.iconsManifest.iconSuffix}.png`,
       );
+    });
+
+    it('refreshes cached sorting when the supported file array changes', async function () {
+      const files = structuredClone(fixtFiles);
+      files.supported = [
+        {
+          icon: 'first',
+          extensions: ['first'],
+        },
+      ];
+
+      await ManifestBuilder.buildManifest(files, emptyFolderCollection);
+
+      files.supported.push({
+        icon: 'second',
+        extensions: ['second'],
+      });
+      const manifest = await ManifestBuilder.buildManifest(
+        files,
+        emptyFolderCollection,
+      );
+
+      expect(
+        manifest.vscode.iconDefinitions[
+          `${constants.iconsManifest.definitionFilePrefix}second`
+        ],
+      ).to.exist;
+      expect(manifest.vscode.fileExtensions.second).to.equal(
+        `${constants.iconsManifest.definitionFilePrefix}second`,
+      );
+    });
+
+    it('ignores entries without icons before sorting file associations', async function () {
+      const files = structuredClone(fixtFiles);
+      files.supported = [
+        { icon: 'zulu', extensions: ['shared'] },
+        { icon: undefined, extensions: ['ignored'] },
+        { icon: 'alpha', extensions: ['shared'] },
+      ];
+
+      const manifest = await ManifestBuilder.buildManifest(
+        files,
+        emptyFolderCollection,
+      );
+
+      expect(manifest.vscode.fileExtensions.shared).to.equal('_f_zulu');
+      expect(manifest.vscode.fileExtensions).not.to.have.property('ignored');
     });
 
     it('creates a definition without mappings when extensions are undefined', async function () {
@@ -1510,6 +1560,93 @@ describe('ManifestBuilder: files icons test', function () {
           .stub(Utils, 'belongToSameDrive')
           .returns(true);
         overwriteDriveStub = sandbox.stub(Utils, 'overwriteDrive');
+      });
+
+      it(`checks a duplicate filename only once per build`, async function () {
+        const files: FileCollection = {
+          default: {},
+          supported: [
+            { icon: 'duplicate', extensions: ['first'] },
+            { icon: 'duplicate', extensions: ['second'] },
+          ],
+        };
+
+        await ManifestBuilder.buildManifest(
+          files,
+          emptyFolderCollection,
+          customIconDirPath,
+        );
+        const checks = existsAsyncStub.withArgs(
+          `${iconsDirRelativeBasePath}/file_type_duplicate.svg`,
+        );
+        expect(checks.calledOnce).to.be.true;
+
+        await ManifestBuilder.buildManifest(
+          files,
+          emptyFolderCollection,
+          customIconDirPath,
+        );
+        expect(checks.calledTwice).to.be.true;
+      });
+
+      it('keeps custom icon paths isolated between overlapping builds', async function () {
+        getRelativePathStub.callsFake((_from: string, to: string) =>
+          Promise.resolve(
+            to.startsWith('custom-a/')
+              ? 'custom-a'
+              : to.startsWith('custom-b/')
+                ? 'custom-b'
+                : iconsDirRelativeBasePath,
+          ),
+        );
+        let signalFirst: () => void;
+        let releaseFirst: () => void;
+        const firstStarted = new Promise<void>(resolve => {
+          signalFirst = resolve;
+        });
+        const firstCanFinish = new Promise<void>(resolve => {
+          releaseFirst = resolve;
+        });
+        existsAsyncStub.callsFake(async (filename: string) => {
+          if (filename === 'custom-a/default_file.svg') {
+            signalFirst();
+            await firstCanFinish;
+          }
+          return true;
+        });
+
+        const files: FileCollection = {
+          default: { file: { icon: 'file' } },
+          supported: [{ icon: 'alpha', extensions: ['alpha'] }],
+        };
+        const first = ManifestBuilder.buildManifest(
+          files,
+          emptyFolderCollection,
+          'custom-a',
+        );
+        await firstStarted;
+        try {
+          const second = await ManifestBuilder.buildManifest(
+            files,
+            emptyFolderCollection,
+            'custom-b',
+          );
+          expect(second.vscode.iconDefinitions._file.iconPath).to.equal(
+            'custom-b/default_file.svg',
+          );
+        } finally {
+          releaseFirst();
+        }
+        const result = await first;
+        expect(result.vscode.iconDefinitions._file.iconPath).to.equal(
+          'custom-a/default_file.svg',
+        );
+        expect(result.vscode.iconDefinitions)
+          .to.have.property('_f_alpha')
+          .that.deep.equals({ iconPath: 'custom-a/file_type_alpha.svg' });
+        expect(result.vscode.iconDefinitions._folder.iconPath).to.equal(
+          'custom-a/default_folder.svg',
+        );
       });
 
       it(`that path is used, when it has a custom icon`, async function () {
