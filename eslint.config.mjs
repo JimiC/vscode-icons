@@ -2,6 +2,7 @@ import { join } from 'node:path';
 
 import js from '@eslint/js';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
+import githubActions from 'eslint-plugin-github-actions-2';
 import { importX } from 'eslint-plugin-import-x';
 import perfectionist from 'eslint-plugin-perfectionist';
 import tseslint from 'typescript-eslint';
@@ -290,6 +291,28 @@ export default defineConfig(
         {
           type: 'alphabetical',
           order: 'asc',
+        },
+      ],
+    },
+  },
+  {
+    files: ['.github/workflows/*.{yml,yaml}'],
+    extends: [
+      githubActions.configs.recommended,
+      githubActions.configs.security,
+      githubActions.configs.stylistic,
+    ],
+    rules: {
+      'github-actions/action-name-casing': [
+        'error',
+        {
+          ignores: ['SVG Icon Check (Build)', 'SVG Icon Check (Comment)'],
+        },
+      ],
+      'github-actions/job-id-casing': [
+        'error',
+        {
+          snake_case: true,
         },
       ],
     },

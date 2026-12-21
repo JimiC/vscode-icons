@@ -44,6 +44,7 @@ on the entire repo, because `postcheck` checks every `**/*.svg` file):
 npm run optimize-icon ./icons/<file>.svg  # Optimize a single SVG with SVGO
 npm run lint:svgo ./icons/<file>.svg      # Verify SVG optimization (compiles tsconfig.build.json first)
 npm run lint:svg ./icons/<file>.svg       # Validate SVG rules with SVGLint
+npm run lint:workflows                    # Validate GitHub Actions workflow files
 npx eslint --fix <files>                  # Lint and auto-fix specific JS/TS files
 npx prettier --write <files>              # Format specific files
 npx remark <files> --quiet --output       # Lint and fix specific Markdown files
@@ -55,6 +56,7 @@ npx remark <files> --quiet --output       # Lint and fix specific Markdown files
 npm run format         # Prettier fix (precheck)
 npm run lint           # ESLint fix
 npm run lint:md        # remark fix
+npm run lint:workflows # GitHub Actions workflow validation
 npm run lint:svgo      # SVGO optimization check on **/*.svg (postcheck)
 npm run lint:svg       # SVGLint check on **/*.svg (postcheck)
 ```
@@ -86,6 +88,9 @@ Note: `compile:dev` / `build:dev` run `bundle:dev`, which generates
 - Pre-commit hooks enforce Prettier, ESLint, remark (`**/*.md`), and SVGLint
   (`**/*.svg`) via `lint-staged`. `lint:svgo` is not in pre-commit; it runs in
   CI and `npm run check`.
+- Keep package.json scripts alphabetized by their main script name, with each
+  pre<name> hook immediately before its script and each post<name> hook
+  immediately after it.
 
 ## Project Structure
 

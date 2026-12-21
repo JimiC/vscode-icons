@@ -9,15 +9,18 @@ on:
 jobs:
   deploy:
     if: github.repository == 'vscode-icons/vscode-icons'
+    timeout-minutes: 10
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Setting up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
       - name: Cloning repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -26,15 +29,15 @@ jobs:
 
       - name: Package Extension
         id: packageExtension
-        uses: HaaLeo/publish-vscode-extension@v1
+        uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2.2.0
         with:
           pat: stub
           dryRun: true
 
       - name: Upload VSIX file to GitHub Releases
-        uses: svenstaro/upload-release-action@v2
+        uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # 2.11.5
         with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          repo_token: ${{ github.token }}
           file_glob: true
           file: ${{ steps.packageExtension.outputs.vsixPath }}
           overwrite: true
@@ -42,36 +45,40 @@ jobs:
 
       - name: Publish to Open VSX Registry
         continue-on-error: true
-        uses: HaaLeo/publish-vscode-extension@v1
+        uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2.2.0
         with:
           pat: ${{ secrets.OPEN_VSX_TOKEN }}
           extensionFile: ${{ steps.packageExtension.outputs.vsixPath }}
 
       - name: Publish to Visual Studio Marketplace
-        uses: HaaLeo/publish-vscode-extension@v1
+        uses: HaaLeo/publish-vscode-extension@f72f8a435f000ee1119a21d8344a492cb3f116e7 # v2.2.0
         with:
           pat: ${{ secrets.VSCE_TOKEN }}
           registryUrl: https://marketplace.visualstudio.com
           extensionFile: ${{ steps.packageExtension.outputs.vsixPath }}
 
-  notify-zed:
+  notify_zed:
     needs: deploy
+    timeout-minutes: 5
+    permissions: {}
     runs-on: ubuntu-latest
     steps:
       - name: Notify vscode-icons-zed of new release
-        uses: peter-evans/repository-dispatch@v4
+        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
         with:
           # PAT with repo scope, since GITHUB_TOKEN can't dispatch to another repository
           token: ${{ secrets.ZED_SYNC_PAT }}
           repository: vscode-icons/vscode-icons-zed
           event-type: icons-updated
 
-  notify-api:
+  notify_api:
     needs: deploy
+    timeout-minutes: 5
+    permissions: {}
     runs-on: ubuntu-latest
     steps:
       - name: Notify vscode-icons-api of new release
-        uses: peter-evans/repository-dispatch@v4
+        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
         with:
           # PAT with repo scope, since GITHUB_TOKEN can't dispatch to another repository
           token: ${{ secrets.API_SYNC_PAT }}

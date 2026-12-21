@@ -19,16 +19,20 @@ concurrency:
 
 jobs:
   lint:
+    timeout-minutes: 5
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+
       - name: Find changed files
         id: changed
         env:
@@ -49,19 +53,27 @@ jobs:
             esac
             printf '%s\0' "$f" >> "$RUNNER_TEMP/$t-files"
           done < "$RUNNER_TEMP/changed-files"
+
       - name: Prettier
         run: xargs -0 -r npx prettier --log-level=error --ignore-unknown --check -- < "$RUNNER_TEMP/prettier-files"
+
       - name: ESLint
         run: xargs -0 -r npx eslint --quiet -- < "$RUNNER_TEMP/eslint-files"
+
       - name: remark
         run: xargs -0 -r npx remark --quiet --frail -- < "$RUNNER_TEMP/markdown-files"
+
       - name: SVGLint
         run: xargs -0 -r npx svglint --no-summary --ci -- < "$RUNNER_TEMP/svg-files"
+
       - name: Check SVG optimization
         run: xargs -0 -r npm run lint:svgo -- < "$RUNNER_TEMP/svg-files"
 
   test:
     needs: lint
+    timeout-minutes: 5
+    permissions:
+      contents: read
     name: Node.js ${{ matrix.node }} | ${{ matrix.os }} | ${{ matrix.arch }}
     strategy:
       max-parallel: 3
@@ -109,12 +121,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Setting up Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
 
       - name: Cloning repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 5
 
@@ -123,7 +135,7 @@ jobs:
 
       # - name: Setup tmate session
       #   if: (matrix.os == 'ubuntu-latest' && matrix.node == '22.18.0')
-      #   uses: mxschmitt/action-tmate@v3
+      #   uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3.24
 
       - name: Test
         continue-on-error: ${{ matrix.experimental }}
@@ -136,7 +148,7 @@ jobs:
           github.repository_owner == 'vscode-icons' &&
           github.actor != 'dependabot[bot]' &&
           (github.event_name == 'push' || github.event_name == 'pull_request')
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}

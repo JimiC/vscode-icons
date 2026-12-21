@@ -25,6 +25,12 @@
     "source.fixAll.eslint": "always"
   },
   "editor.tabSize": 2,
+  "eslint.validate": [
+    "javascript",
+    "typescript",
+    "yaml",
+    "github-actions-workflow"
+  ],
   "files.associations": {
     "LICENSE": "plaintext"
   },
